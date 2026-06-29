@@ -11,7 +11,7 @@ from airgun.views.common import (
 class FilesView(BaseLoggedInView, SearchableViewMixinPF4):
     """Main Files view"""
 
-    title = Text("//h1[normalize-space(.)='Files']")
+    title = Text(".//h1[normalize-space(.)='Files']")
     table = SatTable(
         ".//table[.//th[normalize-space(.)='Name'] and .//th[normalize-space(.)='Path'] "
         "and .//th[normalize-space(.)='Checksum']]",

@@ -1,6 +1,6 @@
 from widgetastic.widget import ConditionalSwitchableView, Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
 from widgetastic_patternfly5 import (
+    BreadCrumb,
     Button as PF5Button,
     ChipGroup as PF5ChipGroup,
 )
@@ -32,9 +32,9 @@ class ActivationKeyDropDown(ActionsDropdown):
 
 class HostGroupsView(BaseLoggedInView, SearchableViewMixinPF4):
     title = Text(
-        "//h1[contains(., 'Host Group Configuration') or normalize-space(.)='Host Groups']"
+        ".//h1[contains(., 'Host Group Configuration') or normalize-space(.)='Host Groups']"
     )
-    new = Text("//a[contains(@href, '/hostgroups/new')]")
+    new = Text(".//a[contains(@href, '/hostgroups/new')]")
     new_on_blank_page = PF5Button('Create Host Group')
     table = Table(
         './/table',
@@ -54,7 +54,7 @@ class HostGroupsView(BaseLoggedInView, SearchableViewMixinPF4):
 
 class HostGroupCreateView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
@@ -107,7 +107,7 @@ class HostGroupCreateView(BaseLoggedInView):
 
         architecture = FilteredDropdown(id='hostgroup_architecture')
         operating_system = FilteredDropdown(id='hostgroup_operatingsystem')
-        media_type = RadioGroup(locator="//div[label[contains(., 'Media Selection')]]")
+        media_type = RadioGroup(locator=".//div[label[contains(., 'Media Selection')]]")
         media_content = ConditionalSwitchableView(reference='media_type')
 
         @media_content.register('All Media')
@@ -138,13 +138,13 @@ class HostGroupCreateView(BaseLoggedInView):
         TAB_NAME = 'Activation Keys'
         activation_keys = PF5OUIASelect(component_id='ak-select')
         ak_chip_group = PF5ChipGroup(
-            locator='//div[@aria-label="Chip group category" and @data-ouia-component-type="PF5/ChipGroup"]'
+            locator='.//div[@aria-label="Chip group category" and @data-ouia-component-type="PF5/ChipGroup"]'
         )
 
 
 class HostGroupEditView(HostGroupCreateView):
     breadcrumb = BreadCrumb()
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
