@@ -128,9 +128,9 @@ class CloudInventoryEntity(BaseEntity):
         view.wait_displayed()
         wait_for(lambda: view.inventory_list.is_displayed, timeout=10)
         view.inventory_list.toggle(org_name)
-        view.inventory_list.download_report.click()
-        time.sleep(3)
-        return self.browser.save_downloaded_file()
+        return self.browser.save_downloaded_file(
+            trigger=view.inventory_list.download_report.click
+        )
 
     def update(self, values):
         """Update Inventory Upload view."""

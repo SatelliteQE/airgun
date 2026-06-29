@@ -292,10 +292,10 @@ class AllHostsEntity(BaseEntity):
 
         # In this particular case dropdown has slightly different structure that what is defined in widgetastic
         view.review.manage_via_dropdown.ITEMS_LOCATOR = (
-            "//ul[contains(@class, 'pf-v5-c-dropdown__menu')]/li"
+            ".//ul[contains(@class, 'pf-v5-c-dropdown__menu')]/li"
         )
         view.review.manage_via_dropdown.ITEM_LOCATOR = (
-            "//*[contains(@class, 'pf-v5-c-dropdown__menu-item') and normalize-space(.)={}]"
+            ".//*[contains(@class, 'pf-v5-c-dropdown__menu-item') and normalize-space(.)={}]"
         )
         # Select how to manage packages
         if not manage_by_customized_rex:
@@ -385,10 +385,10 @@ class AllHostsEntity(BaseEntity):
 
         # In this particular case dropdown has slightly different structure that what is defined in widgetastic
         view.review.manage_via_dropdown.ITEMS_LOCATOR = (
-            "//ul[contains(@class, 'pf-v5-c-dropdown__menu')]/li"
+            ".//ul[contains(@class, 'pf-v5-c-dropdown__menu')]/li"
         )
         view.review.manage_via_dropdown.ITEM_LOCATOR = (
-            "//*[contains(@class, 'pf-v5-c-dropdown__menu-item') and normalize-space(.)={}]"
+            ".//*[contains(@class, 'pf-v5-c-dropdown__menu-item') and normalize-space(.)={}]"
         )
         # Select how to manage errata
         if not manage_by_customized_rex:
@@ -870,7 +870,7 @@ class AllHostsEntity(BaseEntity):
         # Find the status icon directly from the Name column cell
         name_cell_element = view.table[0]['Power'].__element__()
         status_button_element = self.browser.element(
-            '//td[@data-label="Power"]//span[@title]', parent=name_cell_element
+            './/td[@data-label="Power"]//span[@title]', parent=name_cell_element
         )
 
         # Get the status of the icon from the style attribute
@@ -1026,8 +1026,7 @@ class AllHostsEntity(BaseEntity):
         :return str: path to saved file
         """
         view = self.navigate_to(self, 'All')
-        view.export.click()
-        return self.browser.save_downloaded_file()
+        return self.browser.save_downloaded_file(trigger=view.export.click)
 
 
 @navigator.register(AllHostsEntity, 'All')

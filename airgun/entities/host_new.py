@@ -631,7 +631,7 @@ class NewHostEntity(HostEntity):
         view.content.module_streams.select()
         view.content.module_streams.searchbar.fill(search)
         # wait for filter to apply
-        self.browser.wait_for_element(locator='//h4[text()="Loading"]', exception=False)
+        self.browser.wait_for_element(locator='.//h4[text()="Loading"]', exception=False)
         view.content.module_streams.table.wait_displayed()
         return view.content.module_streams.table.read()
 
@@ -822,13 +822,13 @@ class NewHostEntity(HostEntity):
 
         networking_interface_dict = {}
         tmp = {
-            'fqdn': [i.text for i in next(iter(dict_val_gen('FQDN')))],
-            'ipv4': [i.text for i in next(iter(dict_val_gen('IPv4')))],
-            'ipv6': [i.text for i in next(iter(dict_val_gen('IPv6')))],
-            'mac': [i.text for i in next(iter(dict_val_gen('MAC')))],
+            'fqdn': [self.browser.text(i) for i in next(iter(dict_val_gen('FQDN')))],
+            'ipv4': [self.browser.text(i) for i in next(iter(dict_val_gen('IPv4')))],
+            'ipv6': [self.browser.text(i) for i in next(iter(dict_val_gen('IPv6')))],
+            'mac': [self.browser.text(i) for i in next(iter(dict_val_gen('MAC')))],
             # TODO: After RFE BZ2183086 is resolved, uncomment line below
-            # 'subnet': [i.text for i in list(dict_val_gen('Subnet'))[0]],
-            'mtu': [i.text for i in next(iter(dict_val_gen('MTU')))],
+            # 'subnet': [self.browser.text(i) for i in list(dict_val_gen('Subnet'))[0]],
+            'mtu': [self.browser.text(i) for i in next(iter(dict_val_gen('MTU')))],
         }
 
         for i, dev in enumerate(net_devices):
