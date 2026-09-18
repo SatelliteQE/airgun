@@ -1,5 +1,4 @@
 import functools
-import time
 
 from wait_for import TimedOutError
 
@@ -89,7 +88,7 @@ def retry_navigation(method):
             except TimedOutError:
                 if i < attempts - 1:
                     args[0].view.parent.browser.refresh()
-                    time.sleep(0.5)
+                    args[0].view.parent.browser.plugin.ensure_page_safe()
                 else:
                     raise
 

@@ -1,6 +1,5 @@
 import json
 import re
-import time
 
 from cached_property import cached_property
 from selenium.common.exceptions import StaleElementReferenceException
@@ -1346,9 +1345,7 @@ class ValidationErrors(Widget):
         """Returns boolean value whether view has fields with invalid data or
         not.
         """
-        time.sleep(
-            0.5
-        )  # ensure_page_safe doesn't help here and there's nothing to wait_for because the error won't always be there
+        self.browser.plugin.ensure_page_safe()
         return self.browser.elements(self.ERROR_ELEMENTS) != []
 
     @property
@@ -2123,39 +2120,57 @@ class ACEEditor(Widget):
 
     """
 
-    ROOT = ".//div[contains(@class, 'ace_editor')]"
+    ROOT = ".//div[contains(@class, 'ace_editor') and not(contains(@class, 'hidden'))]"
 
     def __init__(self, parent, logger=None):
         Widget.__init__(self, parent, logger=logger)
-        self._ace_edit_id = None
 
     @property
     def ace_edit_id(self):
-        if self._ace_edit_id is None:
-            el, _ = wait_for(
-                self.__element__,
-                timeout=30,
-                delay=0.5,
-                handle_exception=True,
-            )
-            self._ace_edit_id = el.get_attribute('id')
-        return self._ace_edit_id
+        el, _ = wait_for(
+            self.__element__,
+            timeout=30,
+            delay=0.5,
+            handle_exception=True,
+        )
+        return el.get_attribute('id')
 
     def fill(self, value):
         """Fill widget with necessary value
 
-        Uses Playwright's press_sequentially() to type into the ACE editor
-        keystroke by keystroke. This triggers all of ACE's internal change
-        listeners and Satellite's form sync handlers, which setValue() alone
-        does not do under Playwright's faster execution model.
+        Uses ace.edit().setValue() to update the editor, then ensures the
+        enclosing form has a hidden input carrying the template content so
+        the value is included in the form submission.  Satellite's React
+        editor component renders a hidden ``<input name="...[template]">``
+        only for unlocked templates; this method creates one when it is
+        missing, making it work for both locked and unlocked templates.
 
         :param value: string with value that should be used for field update
             procedure
         """
-        textarea = self.browser.page.locator(f"#{self.ace_edit_id} textarea.ace_text-input")
-        textarea.click()
-        textarea.press("Control+a")
-        textarea.press_sequentially(value, delay=5)
+        self.browser.execute_script(
+            f"""
+            var editor = ace.edit('{self.ace_edit_id}');
+            editor.setValue(arguments[0], 1);
+            var form = editor.container.closest('form');
+            if (form) {{
+                var field = form.querySelector('input[name$="[template]"]') ||
+                            form.querySelector('textarea[name$="[template]"]');
+                if (field) {{
+                    field.value = arguments[0];
+                }} else {{
+                    var modelName = form.id.replace(/^(edit|new)_/, '')
+                                            .replace(/_\\d+$/, '');
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = modelName + '[template]';
+                    input.value = arguments[0];
+                    form.appendChild(input);
+                }}
+            }}
+            """,
+            value,
+        )
 
     def read(self):
         """Returns string with current widget value"""
@@ -2929,7 +2944,7 @@ class AutoCompleteTextInput(TextInput):
         self.clear()
         super().fill(value)
         self.browser.plugin.ensure_page_safe()
-        self.browser.send_keys_to_focused_element('\t')
+        self.browser.send_keys_to_focused_element('Tab')
         return self.value != old_value
 
 
@@ -3043,7 +3058,7 @@ class FieldWithEditButton(Widget):
     Is present e.g. in PF5 Settings.
     """
 
-    ROOT = "."
+    ROOT = '.'
     text_input = TextInput(locator=".//input[@data-ouia-component-type='PF5/TextInput']")
     text_area = TextInput(locator='.//textarea')
     drop_down = PF5FormSelect(locator=".//select[@data-ouia-component-type='PF5/FormSelect']")
@@ -3262,14 +3277,13 @@ class SearchInput(TextInput):
                 changed = True
         return changed
 
-    def fill(self, value, enter_timeout=1, after_enter_timeout=3):
+    def fill(self, value, **_kwargs):
         """Fill the search input with supplied value"""
         changed = super().fill(value)
         if changed:
-            # workaround for BZ #2140636
-            time.sleep(enter_timeout)
+            self.browser.plugin.ensure_page_safe()
             self.browser.press_key('Enter', self)
-            time.sleep(after_enter_timeout)
+            self.browser.plugin.ensure_page_safe()
         return changed
 
 
