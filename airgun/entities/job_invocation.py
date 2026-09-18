@@ -1,11 +1,8 @@
-import time
-
 from navmazing import NavigateToSibling
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.dynflowconsole import DynflowConsoleView
 from airgun.views.job_invocation import (
     JobInvocationCreateView,
@@ -49,16 +46,16 @@ class JobInvocationEntity(BaseEntity):
 
     def submit_prefilled_view(self):
         """This entity loads pre filled job invocation view and submits it."""
-        time.sleep(3)
         view = JobInvocationCreateView(self.browser)
-        time.sleep(3)
+        view.wait_displayed(timeout=10)
+        self.browser.plugin.ensure_page_safe()
         view.submit.click()
 
     def get_job_category_and_template(self):
         """Reads selected job category and template for job invocation."""
-        time.sleep(3)
         view = JobInvocationCreateView(self.browser)
-        time.sleep(3)
+        view.wait_displayed(timeout=10)
+        self.browser.plugin.ensure_page_safe()
         read_values = {
             'job_category': view.category_and_template.job_category.read(),
             'job_template': view.category_and_template.job_template_text_input.read(),
@@ -67,13 +64,18 @@ class JobInvocationEntity(BaseEntity):
 
     def get_targeted_hosts(self):
         """Read targeted hosts for job invocation."""
-        time.sleep(3)
         view = JobInvocationCreateView(self.browser)
-        time.sleep(3)
+        view.wait_displayed(timeout=10)
+        self.browser.plugin.ensure_page_safe()
         if view.next_button.is_displayed and view.next_button.is_enabled:
             view.next_button.click()
             self.browser.plugin.ensure_page_safe()
-            time.sleep(3)
+            wait_for(
+                lambda: view.target_hosts_and_inputs.is_displayed,
+                timeout=30,
+                handle_exception=True,
+                logger=view.logger,
+            )
         return view.target_hosts_and_inputs.read()
 
     def read_hostgroups(self):
@@ -95,13 +97,19 @@ class JobInvocationEntity(BaseEntity):
         view.overview.hosts_table.row(host=host_name)['Actions'].widget.fill('Host task')
         view = TaskDetailsView(self.browser)
         view.wait_for_result()
-        view.task.dynflow_console.click()
-        self.browser.switch_to_window(self.browser.window_handles[1])
+        with self.browser.page.context.expect_page() as new_page_info:
+            view.task.dynflow_console.click()
+        new_page = new_page_info.value
+        new_page.wait_for_load_state('domcontentloaded')
+        old_page = self.browser.page
+        self.browser.page = new_page
+        self.browser.active_context = new_page
         console = DynflowConsoleView(self.browser)
         wait_for(lambda: console.is_displayed, timeout=100)
         result = console.output.read()
-        self.browser.switch_to_window(self.browser.window_handles[0])
-        self.browser.close_window(self.browser.window_handles[1])
+        self.browser.page = old_page
+        self.browser.active_context = old_page
+        new_page.close()
         return result
 
     def leapp_fix_inhibitor(self, entity_name, host_name, expected_state='Success'):
@@ -117,17 +125,13 @@ class JobInvocationEntity(BaseEntity):
             logger=view.logger,
         )
 
-
 @navigator.register(JobInvocationEntity, 'All')
 class ShowAllJobs(NavigateStep):
     """Navigate to All Job Invocations screen."""
 
     VIEW = JobInvocationsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Monitor', 'Jobs')
-
 
 @navigator.register(JobInvocationEntity, 'Run')
 class RunNewJob(NavigateStep):
@@ -139,7 +143,6 @@ class RunNewJob(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(JobInvocationEntity, 'Job Status')
 class JobStatus(NavigateStep):
