@@ -135,8 +135,7 @@ class ContentViewEditView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
-        return breadcrumb_loaded and self.breadcrumb.locations[0] == 'Content views'
+        return self.breadcrumb.is_displayed and self.breadcrumb.locations[0] == 'Content views'
 
     @View.nested
     class details(Tab):

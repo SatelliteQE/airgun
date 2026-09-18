@@ -36,7 +36,7 @@ class ModuleStreamView(BaseLoggedInView, SearchableViewMixinPF4):
     @property
     def is_displayed(self):
         """The view is displayed when it's title exists"""
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class ModuleStreamsDetailsView(BaseLoggedInView):
@@ -46,7 +46,7 @@ class ModuleStreamsDetailsView(BaseLoggedInView):
     @property
     def is_displayed(self):
         """Check if details page is displayed by looking for the Details tab"""
-        return self.browser.wait_for_element(self.details_tab, exception=False) is not None
+        return self.details_tab.is_displayed
 
     details_table = DescriptionList()
 

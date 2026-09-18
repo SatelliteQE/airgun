@@ -23,9 +23,8 @@ class SyncTemplatesView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.browser.wait_for_element(self.title, exception=False) is not None
         )
 

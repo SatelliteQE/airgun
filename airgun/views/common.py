@@ -128,24 +128,26 @@ class BaseLoggedInView(View):
         doc_links = []
         for item in self.browser.elements(doc_link_elements):
             try:
-                item.click()
-                if len(self.browser.window_handles) == 1:
-                    doc_links.extend([self.browser.url])
-                    self.browser.page.go_back()
+                target = item.get_attribute('target') or ''
+                if target == '_blank':
+                    with self.browser.page.context.expect_page() as new_page_info:
+                        item.click()
+                    new_page = new_page_info.value
+                    new_page.wait_for_load_state('domcontentloaded')
+                    doc_links.append(new_page.url)
+                    new_page.close()
                 else:
-                    self.browser.switch_to_window(self.browser.window_handles[1])
-                    doc_links.extend([self.browser.url])
-                    self.browser.switch_to_window(self.browser.window_handles[0])
-                    self.browser.close_window(self.browser.window_handles[1])
+                    item.click()
+                    doc_links.append(self.browser.url)
+                    self.browser.page.go_back()
             except PlaywrightError:
-                # Some links are hidden so we can't click them directly.
                 href = item.get_attribute('href') or ''
                 if href and not href.startswith(('http://', 'https://')):
                     href = f'{self.browser.url.rstrip("/")}{href}'
-                new_handle = self.browser.new_window(href, focus=True)
-                doc_links.extend([self.browser.url])
-                self.browser.switch_to_window(self.browser.window_handles[0])
-                self.browser.close_window(new_handle)
+                new_page = self.browser.page.context.new_page()
+                new_page.goto(href)
+                doc_links.append(new_page.url)
+                new_page.close()
                 continue
         return doc_links
 
@@ -177,7 +179,7 @@ class WrongContextAlert(View):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.message, exception=False) is not None
+        return self.message.is_displayed
 
 
 class SatTab(Tab):
@@ -864,7 +866,7 @@ class BookmarkCreateView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class TemplateInputItem(GenericRemovableWidgetItem):

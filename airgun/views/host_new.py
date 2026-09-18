@@ -1,5 +1,3 @@
-import time
-
 from wait_for import wait_for
 from widgetastic.exceptions import NoSuchElementException
 from widgetastic.utils import ParametrizedLocator
@@ -179,7 +177,7 @@ class CVESelect(Select):
         display (e.g. 47 chars + "..."), so we search by prefix instead.
         """
         self.open()
-        time.sleep(1)  # Wait for dropdown to fully render
+        self.browser.plugin.ensure_page_safe()
 
         # For long CV names, search by truncated prefix (first 45 chars)
         # For short CV names, the full name will be contained in "NAME Version 1.0"
@@ -197,7 +195,7 @@ class CVESelect(Select):
             except NoSuchElementException:
                 elem = self.root_browser.element(locator)
             self.browser.click(elem)
-            time.sleep(0.5)
+            self.browser.plugin.ensure_page_safe()
         except NoSuchElementException:
             self.close()
             return super().item_select(item, **kwargs)
@@ -299,7 +297,7 @@ class BreadcrumbSwitcher(Widget):
         self.search_input.fill(hostname)
 
         # Wait for search to filter the results
-        time.sleep(1)
+        self.browser.plugin.ensure_page_safe()
 
         # Click on the menu item for the desired host
         menu_item_locator = self.MENU_ITEM_LOCATOR.format(hostname=hostname)
@@ -307,7 +305,7 @@ class BreadcrumbSwitcher(Widget):
         self.browser.click(menu_item)
 
         # Wait for page to update after navigation
-        time.sleep(3)
+        self.browser.plugin.ensure_page_safe()
 
 
 class NewHostDetailsView(BaseLoggedInView):
@@ -1335,9 +1333,7 @@ class ManageColumnsView(BaseLoggedInView):
     def submit(self):
         """Submit the dialog and wait for the page to reload."""
         self.confirm_dialog.click()
-        # the submit and page reload does not kick in immediately
-        # so ensure_page_safe() does not catches it
-        time.sleep(2)
+        wait_for(lambda: not self.confirm_dialog.is_displayed, timeout=10, handle_exception=True)
         self.browser.plugin.ensure_page_safe()
 
 
