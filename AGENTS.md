@@ -16,11 +16,11 @@
 ---
 ### Purpose
 - Separates UI element definitions (**Views**) from webpage interactions (**Entities**)
-- Uses Selenium for navigation
-- Supports **PatternFly 4** and **PatternFly 5** UI components
+- Uses Playwright for browser automation
+- Supports **PatternFly 5** UI components
 
 ### Key Technologies
-- **Selenium**: Browser automation
+- **Playwright**: Browser automation
 - **Widgetastic**: Widget abstraction layer
 - **navmazing**: Declarative navigation system
 - **pytest**: Test framework integration
@@ -479,9 +479,8 @@ modal.confirm.click()
 - **navmazing Docs**: https://navmazing.readthedocs.io/
 - **Repository**: https://github.com/SatelliteQE/airgun
 - **Issues**: https://github.com/SatelliteQE/airgun/issues
-- **Selenium Docs**: https://www.selenium.dev/documentation/
-- **Widgetastic Docs**: https://widgetastic.readthedocs.io/en/latest/
-- 
+- **Playwright Docs**: https://playwright.dev/python/docs/intro
+
 ---
 
 **Last Updated**: 2025-11-11  
