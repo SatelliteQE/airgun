@@ -21,7 +21,7 @@ def get_project_root():
 
 class AirgunSettings:
     def __init__(self):
-        self.verbosity = None
+        self.verbosity = logging.INFO
         self.tmp_dir = None
 
 

@@ -149,7 +149,7 @@ class NavigateStepWithWait(NavigateStep):
             # Return view if successful, otherwise go on to the next try
             if here:
                 self.resetter(*args, **kwargs)
-                self.post_navigate(*args, **kwargs)
+                self.post_navigate(_tries, *args, **kwargs)
                 view = self.view if self.VIEW is not None else None
                 return view
         # Ran out of tries: raise an exception.
