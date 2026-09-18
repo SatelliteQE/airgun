@@ -95,3 +95,11 @@ class EditUser(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(username=entity_name)['Username'].widget.click()
+
+    def am_i_here(self, *args, **kwargs):
+        """Use the edit form state instead of matching the username in the breadcrumb.
+
+        Satellite renders the user's first and last names in the edit breadcrumb,
+        while this navigation step receives the username as ``entity_name``.
+        """
+        return self.view.is_displayed
