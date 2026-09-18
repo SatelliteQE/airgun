@@ -6,8 +6,7 @@ from widgetastic.exceptions import NoSuchElementException
 from widgetastic_patternfly5 import DropdownItemDisabled as PF5DropdownItemDisabled
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.all_hosts import (
     AllHostsManageColumnsView,
     AllHostsTableView,
@@ -1028,18 +1027,14 @@ class AllHostsEntity(BaseEntity):
         view = self.navigate_to(self, 'All')
         return self.browser.save_downloaded_file(trigger=view.export.click)
 
-
 @navigator.register(AllHostsEntity, 'All')
 class ShowAllHostsScreen(NavigateStep):
     """Navigate to All Hosts screen."""
 
     VIEW = AllHostsTableView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'All Hosts')
         self.view.wait_displayed()
-
 
 @navigator.register(AllHostsEntity, 'ManageColumns')
 class HostsManageColumns(NavigateStep):

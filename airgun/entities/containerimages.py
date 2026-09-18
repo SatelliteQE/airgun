@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.containerimages import (
     ContainerImagesView,
     ManifestDetailsView,
@@ -99,17 +98,13 @@ class ContainerImagesEntity(BaseEntity):
         view = ManifestLabelAnnotationModal(view.browser)
         return view.read()
 
-
 @navigator.register(ContainerImagesEntity, 'Synced')
 class SyncedContainersTab(NavigateStep):
     """Navigate to Container Images tab."""
 
     VIEW = ContainerImagesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Container Images')
-
 
 @navigator.register(ContainerImagesEntity, 'ManifestDetails')
 class ShowManifestDetails(NavigateStep):

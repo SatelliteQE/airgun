@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.provisioning_template import (
     ProvisioningTemplateCreateView,
     ProvisioningTemplateDetailsView,
@@ -96,17 +95,13 @@ class ProvisioningTemplateEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(ProvisioningTemplateEntity, 'All')
 class ShowAllProvisioningTemplates(NavigateStep):
     """Navigate to all Provisioning Templates screen."""
 
     VIEW = ProvisioningTemplatesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Templates', 'Provisioning Templates')
-
 
 @navigator.register(ProvisioningTemplateEntity, 'New')
 class AddNewProvisioningTemplate(NavigateStep):
@@ -118,7 +113,6 @@ class AddNewProvisioningTemplate(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(ProvisioningTemplateEntity, 'Edit')
 class EditProvisioningTemplate(NavigateStep):
@@ -137,7 +131,6 @@ class EditProvisioningTemplate(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(ProvisioningTemplateEntity, 'Clone')
 class CloneProvisioningTemplate(NavigateStep):

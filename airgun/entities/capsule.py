@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.capsule import (
     CapsuleDetailsView,
     CapsulesView,
@@ -308,13 +307,10 @@ class CapsuleEntity(BaseEntity):
                 'Refresh counts'
             )
 
-
 @navigator.register(CapsuleEntity, 'Capsules')
 class OpenCapsulesPage(NavigateStep):
     """Navigate to the Capsules page"""
 
     VIEW = CapsulesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'Capsules')

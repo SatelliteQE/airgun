@@ -245,16 +245,26 @@ class SubscriptionEntity(BaseEntity):
         view = self.navigate_to(self, 'All')
         return view.table.read()
 
+class SubscriptionNavigationStep(NavigateStep):
+    """To ensure that we reached the destination, some targets need extra post navigation tasks"""
+
+    def post_navigate(self, _tries, *args, **kwargs):
+        wait_for(
+            lambda: self.am_i_here(*args, **kwargs),
+            timeout=30,
+            delay=1,
+            handle_exception=True,
+            logger=self.view.logger,
+        )
 
 @navigator.register(SubscriptionEntity, 'All')
-class SubscriptionList(NavigateStep):
+class SubscriptionList(SubscriptionNavigationStep):
     """Navigate to Subscriptions main page"""
 
     VIEW = SubscriptionListView
 
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Subscriptions')
-
 
 @navigator.register(SubscriptionEntity, 'Manage Manifest')
 class ManageManifest(NavigateStep):
@@ -273,7 +283,6 @@ class ManageManifest(NavigateStep):
         )
         self.parent.actions_kebab_toggle.click()
         self.parent.manage_manifest_item.click()
-
 
 @navigator.register(SubscriptionEntity, 'Delete Manifest Confirmation')
 class DeleteManifestConfirmation(NavigateStep):
@@ -296,7 +305,6 @@ class DeleteManifestConfirmation(NavigateStep):
         )
         self.parent.manifest.delete_button.click()
 
-
 @navigator.register(SubscriptionEntity, 'Add')
 class AddSubscription(NavigateStep):
     """Navigate to Add Subscriptions page"""
@@ -311,9 +319,8 @@ class AddSubscription(NavigateStep):
     def step(self, *args, **kwargs):
         self.parent.add_subscription_button.click()
 
-
 @navigator.register(SubscriptionEntity, 'Details')
-class SubscriptionDetails(NavigateStep):
+class SubscriptionDetails(SubscriptionNavigationStep):
     """Navigate to Subscriptions' Details page
 
     Args:

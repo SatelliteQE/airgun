@@ -1,8 +1,7 @@
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.oscapreport import (
     RemediateModal,
     SCAPReportDetailsView,
@@ -48,17 +47,13 @@ class OSCAPReportEntity(BaseEntity):
         view.fill({'select_remediation_method.snippet': 'Ansible'})
         view.select_capsule.run.click()
 
-
 @navigator.register(OSCAPReportEntity, 'All')
 class ShowAllSCAPReports(NavigateStep):
     """Navigate to Compliance Reports screen."""
 
     VIEW = SCAPReportView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Compliance', 'Reports')
-
 
 @navigator.register(OSCAPReportEntity, 'Details')
 class DetailsSCAPReport(NavigateStep):

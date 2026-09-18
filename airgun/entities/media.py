@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.media import MediaCreateView, MediaEditView, MediumView
 
 
@@ -41,17 +40,13 @@ class MediaEntity(BaseEntity):
         view.search(entity_name)
         view.table.row(name=entity_name)['Actions'].widget.click(handle_alert=True)
 
-
 @navigator.register(MediaEntity, 'All')
 class ShowAllMedium(NavigateStep):
     """Navigate to All Medium screen."""
 
     VIEW = MediumView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Provisioning Setup', 'Installation Media')
-
 
 @navigator.register(MediaEntity, 'New')
 class AddNewMedia(NavigateStep):
@@ -63,7 +58,6 @@ class AddNewMedia(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(MediaEntity, 'Edit')
 class EditMedia(NavigateStep):

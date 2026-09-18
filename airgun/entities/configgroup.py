@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.configgroup import (
     ConfigGroupCreateView,
     ConfigGroupEditView,
@@ -47,17 +46,13 @@ class ConfigGroupEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(ConfigGroupEntity, 'All')
 class ShowAllConfigGroups(NavigateStep):
     """Navigate to All Config Groups screen."""
 
     VIEW = ConfigGroupsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Configure', 'Puppet ENC', 'Config Groups')
-
 
 @navigator.register(ConfigGroupEntity, 'New')
 class AddNewConfigGroup(NavigateStep):
@@ -69,7 +64,6 @@ class AddNewConfigGroup(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(ConfigGroupEntity, 'Edit')
 class EditConfigGroup(NavigateStep):

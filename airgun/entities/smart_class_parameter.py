@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.smart_class_parameter import (
     SmartClassParameterEditView,
     SmartClassParametersView,
@@ -30,17 +29,13 @@ class SmartClassParameterEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(SmartClassParameterEntity, 'All')
 class ShowAllSmartClassParameters(NavigateStep):
     """Navigate to All Smart Class Parameter screen."""
 
     VIEW = SmartClassParametersView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Configure', 'Puppet ENC', 'Smart Class Parameters')
-
 
 @navigator.register(SmartClassParameterEntity, 'Edit')
 class EditSmartClassParameter(NavigateStep):

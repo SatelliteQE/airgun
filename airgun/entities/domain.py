@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.domain import DomainCreateView, DomainEditView, DomainListView
 
 
@@ -77,17 +76,13 @@ class DomainEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(DomainEntity, 'All')
 class ShowAllDomains(NavigateStep):
     """Navigate to All Domains page"""
 
     VIEW = DomainListView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'Domains')
-
 
 @navigator.register(DomainEntity, 'New')
 class AddNewDomain(NavigateStep):
@@ -99,7 +94,6 @@ class AddNewDomain(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(DomainEntity, 'Edit')
 class EditDomain(NavigateStep):

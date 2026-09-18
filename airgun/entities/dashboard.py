@@ -1,8 +1,5 @@
-import time
-
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.dashboard import DashboardView
 
 
@@ -19,7 +16,7 @@ class DashboardEntity(BaseEntity):
         view = self.navigate_to(self, 'All')
         if widget_name not in view.widget_names:
             raise ValueError('Provide correct widget name to be read')
-        time.sleep(3)
+        self.browser.plugin.ensure_page_safe()
         return getattr(view, widget_name).read()
 
     def read_all(self):
@@ -34,14 +31,11 @@ class DashboardEntity(BaseEntity):
         view = self.navigate_to(self, 'All')
         view.fill(values)
 
-
 @navigator.register(DashboardEntity, 'All')
 class OpenDashboard(NavigateStep):
     """Navigate to Dashboard page"""
 
     VIEW = DashboardView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Monitor', 'Dashboard')
 

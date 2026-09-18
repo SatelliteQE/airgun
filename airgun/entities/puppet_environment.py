@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.puppet_environment import (
     PuppetEnvironmentCreateView,
     PuppetEnvironmentImportView,
@@ -54,17 +53,13 @@ class PuppetEnvironmentEntity(BaseEntity):
         view.table.row(environment=value)['Environment'].widget.click()
         view.update.click()
 
-
 @navigator.register(PuppetEnvironmentEntity, 'All')
 class ShowAllPuppetEnvironmentsView(NavigateStep):
     """Navigate to All Puppet Environment screen."""
 
     VIEW = PuppetEnvironmentTableView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Configure', 'Puppet ENC', 'Environments')
-
 
 @navigator.register(PuppetEnvironmentEntity, 'New')
 class AddNewPuppetEnvironmentView(NavigateStep):
@@ -76,7 +71,6 @@ class AddNewPuppetEnvironmentView(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(PuppetEnvironmentEntity, 'Edit')
 class EditPuppetEnvironmentView(NavigateStep):
@@ -95,7 +89,6 @@ class EditPuppetEnvironmentView(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(PuppetEnvironmentEntity, 'Import')
 class ImportPuppetEnvironmentView(NavigateStep):

@@ -1,5 +1,3 @@
-import time
-
 from wait_for import wait_for
 from widgetastic.exceptions import NoSuchElementException
 

@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.subnet import SubnetCreateView, SubnetEditView, SubnetsView
 
 
@@ -41,17 +40,13 @@ class SubnetEntity(BaseEntity):
         view.search(entity_name)
         view.table.row(name=entity_name)['Actions'].widget.click(handle_alert=True)
 
-
 @navigator.register(SubnetEntity, 'All')
 class ShowAllSubnets(NavigateStep):
     """Navigate to All Subnets screen."""
 
     VIEW = SubnetsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'Subnets')
-
 
 @navigator.register(SubnetEntity, 'New')
 class AddNewSubnet(NavigateStep):
@@ -63,7 +58,6 @@ class AddNewSubnet(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(SubnetEntity, 'Edit')
 class EditSubnet(NavigateStep):

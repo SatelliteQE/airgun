@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.oscapcontent import (
     SCAPContentCreateView,
     SCAPContentEditView,
@@ -69,17 +68,13 @@ class OSCAPContentEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(OSCAPContentEntity, 'All')
 class ShowAllSCAPContents(NavigateStep):
     """Navigate to All SCAP Contents screen."""
 
     VIEW = SCAPContentsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Compliance', 'SCAP contents')
-
 
 @navigator.register(OSCAPContentEntity, 'New')
 class UploadNewSCAPContent(NavigateStep):
@@ -94,7 +89,6 @@ class UploadNewSCAPContent(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.browser.click(self.parent.new)
-
 
 @navigator.register(OSCAPContentEntity, 'Edit')
 class EditSCAPContent(NavigateStep):

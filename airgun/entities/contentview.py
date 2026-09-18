@@ -3,8 +3,7 @@ from urllib.parse import urlparse
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.contentview import (
     ContentViewCopyView,
     ContentViewCreateView,
@@ -226,20 +225,16 @@ class ContentViewEntity(BaseEntity):
             return
         view.versions.table.row(version=version_name)['Status'].widget.wait_for_result()
 
-
 @navigator.register(ContentViewEntity, 'All')
 class ShowAllContentViews(NavigateStep):
     """Navigate to All Content Views screen."""
 
     VIEW = ContentViewTableView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         current_url = urlparse(self.view.browser.url)
         self.view.browser.url = (
             f'{current_url.scheme}://{current_url.netloc}{ContentViewEntity.endpoint_path}'
         )
-
 
 @navigator.register(ContentViewEntity, 'New')
 class AddNewContentView(NavigateStep):
@@ -251,7 +246,6 @@ class AddNewContentView(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(ContentViewEntity, 'Edit')
 class EditContentView(NavigateStep):
@@ -271,7 +265,6 @@ class EditContentView(NavigateStep):
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
 
-
 @navigator.register(ContentViewEntity, 'Delete')
 class DeleteContentView(NavigateStep):
     """Navigate to Delete Content View screen by selecting appropriate action
@@ -290,7 +283,6 @@ class DeleteContentView(NavigateStep):
     def step(self, *args, **kwargs):
         self.parent.actions.fill('Remove Content View')
 
-
 @navigator.register(ContentViewEntity, 'Copy')
 class CopyContentView(NavigateStep):
     """Navigate to Copy Content View screen by selecting appropriate action in
@@ -307,7 +299,6 @@ class CopyContentView(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.actions.fill('Copy Content View')
-
 
 @navigator.register(ContentViewEntity, 'Publish')
 class PublishContentViewVersion(NavigateStep):
@@ -330,7 +321,6 @@ class PublishContentViewVersion(NavigateStep):
         self.parent.flash.dismiss()
         self.parent.publish.click()
 
-
 @navigator.register(ContentViewEntity, 'Promote')
 class PromoteContentViewVersion(NavigateStep):
     """Navigate to Content View Promote screen.
@@ -349,7 +339,6 @@ class PromoteContentViewVersion(NavigateStep):
         version_name = kwargs.get('version_name')
         self.parent.versions.search(version_name)
         self.parent.versions.table.row(version=version_name)['Actions'].fill('Promote')
-
 
 @navigator.register(ContentViewEntity, 'Version')
 class ContentViewVersionDetails(NavigateStep):
@@ -381,7 +370,6 @@ class ContentViewVersionDetails(NavigateStep):
         version_name = kwargs.get('version_name')
         self.parent.versions.search(version_name)
         self.parent.versions.table.row(version=version_name)['Version'].widget.click()
-
 
 @navigator.register(ContentViewEntity, 'Remove Version')
 class RemoveContentViewVersion(NavigateStep):

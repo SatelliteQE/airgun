@@ -1,8 +1,7 @@
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.common import BaseLoggedInView
 from airgun.views.settings import SettingsView
 
@@ -42,13 +41,10 @@ class SettingsEntity(BaseEntity):
         view = BaseLoggedInView(self.browser)
         return view.permission_denied.text
 
-
 @navigator.register(SettingsEntity, 'All')
 class ShowAllSettings(NavigateStep):
     """Navigate to All Settings page"""
 
     VIEW = SettingsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'Settings')

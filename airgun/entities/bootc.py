@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.bootc import BootedContainerImagesView
 
 
@@ -20,14 +19,11 @@ class BootcEntity(BaseEntity):
         row_content = view.table.row(image_name=booted_image_name).content.read()
         return (row, row_content['table'][0])
 
-
 @navigator.register(BootcEntity, 'All')
 class BootedImagesScreen(NavigateStep):
     """Navigate to Booted Container Images screen."""
 
     VIEW = BootedContainerImagesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Container Images')
         self.view.booted_tab.click()

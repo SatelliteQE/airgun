@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.puppet_class import PuppetClassDetailsView, PuppetClassesView
 
 
@@ -40,17 +39,13 @@ class PuppetClassEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(PuppetClassEntity, 'All')
 class ShowAllPuppetClasses(NavigateStep):
     """Navigate to All Puppet Classes screen."""
 
     VIEW = PuppetClassesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Configure', 'Puppet ENC', 'Classes')
-
 
 @navigator.register(PuppetClassEntity, 'Edit')
 class EditPuppetClass(NavigateStep):

@@ -7,8 +7,7 @@ from widgetastic.exceptions import NoSuchElementException
 from airgun.entities.base import BaseEntity
 from airgun.entities.product import ProductEntity
 from airgun.entities.settings import SettingsEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.product import ProductTaskDetailsView
 from airgun.views.repository import (
     RepositoriesView,
@@ -133,7 +132,6 @@ class RepositoryEntity(BaseEntity):
         if view.total_packages.text != '0':
             raise AssertionError(f'Unable to remove all packages from {entity_name}')
 
-
 @navigator.register(RepositoryEntity, 'All')
 class ShowAllRepositories(NavigateStep):
     """Navigate to All Product Repositories page by pressing 'Repositories'
@@ -152,11 +150,8 @@ class ShowAllRepositories(NavigateStep):
     def prerequisite(self, *args, **kwargs):
         product_name = kwargs.get('product_name')
         return self.navigate_to(ProductEntity, 'Edit', entity_name=product_name)
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.parent.repositories.click()
-
 
 @navigator.register(RepositoryEntity, 'New')
 class AddNewRepository(NavigateStep):
@@ -173,7 +168,6 @@ class AddNewRepository(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(RepositoryEntity, 'Edit')
 class EditRepository(NavigateStep):
@@ -203,7 +197,6 @@ class EditRepository(NavigateStep):
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
 
-
 @navigator.register(RepositoryEntity, 'Sync')
 class SyncRepository(NavigateStep):
     """Trigger repository synchronization and proceed to product task details
@@ -228,7 +221,6 @@ class SyncRepository(NavigateStep):
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)[0].fill(True)
         self.parent.sync.click()
-
 
 @navigator.register(RepositoryEntity, 'Packages')
 class RepositoryPackages(NavigateStep):

@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.report_template import (
     ReportTemplateCreateView,
     ReportTemplateDetailsView,
@@ -120,17 +119,13 @@ class ReportTemplateEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(ReportTemplateEntity, 'All')
 class ShowAllReportTemplates(NavigateStep):
     """Navigate to all Report Templates screen."""
 
     VIEW = ReportTemplatesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Monitor', 'Reports', 'Report Templates')
-
 
 @navigator.register(ReportTemplateEntity, 'New')
 class AddNewReportTemplate(NavigateStep):
@@ -142,7 +137,6 @@ class AddNewReportTemplate(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(ReportTemplateEntity, 'Edit')
 class EditReportTemplate(NavigateStep):
@@ -162,7 +156,6 @@ class EditReportTemplate(NavigateStep):
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
 
-
 @navigator.register(ReportTemplateEntity, 'Clone')
 class CloneReportTemplate(NavigateStep):
     """Navigate to Create Report Template screen for cloned entity
@@ -180,7 +173,6 @@ class CloneReportTemplate(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Actions'].widget.fill('Clone')
-
 
 @navigator.register(ReportTemplateEntity, 'Generate')
 class GenerateReportTemplate(NavigateStep):

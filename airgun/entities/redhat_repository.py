@@ -67,7 +67,6 @@ class RedHatRepositoryEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(RedHatRepositoryEntity, 'All')
 class ShowAllRepositories(NavigateStep):
     """Navigate to the page that contains Red Hat products repositories"""

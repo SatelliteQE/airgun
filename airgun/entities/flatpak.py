@@ -1,10 +1,8 @@
-from time import sleep
-
+from wait_for import wait_for
 from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.flatpak import (
     CreateFlatpakRemoteModal,
     EditFlatpakRemoteModal,
@@ -162,7 +160,7 @@ class FlatpakRemotesEntity(BaseEntity):
         delete_modal = FlatpakRemoteDeleteModal(self.browser)
         delete_modal.wait_displayed()
         delete_modal.delete_btn.click()
-        sleep(3)
+        wait_for(lambda: not delete_modal.is_displayed, timeout=10, handle_exception=True)
         self.browser.plugin.ensure_page_safe()
         view = FlatpakRemotesView(self.browser)
         view.wait_displayed(delay=3)
@@ -227,13 +225,10 @@ class FlatpakRemotesEntity(BaseEntity):
         view.wait_displayed(delay=3)
         return view
 
-
 @navigator.register(FlatpakRemotesEntity, 'All')
 class ShowAllFlatpakRemotes(NavigateStep):
     """Navigate to All Flatpak Remotes page."""
 
     VIEW = FlatpakRemotesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Flatpak Remotes')

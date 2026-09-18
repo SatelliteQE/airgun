@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.http_proxy import (
     HTTPProxyCreateView,
     HTTPProxyEditView,
@@ -66,17 +65,13 @@ class HTTPProxyEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(HTTPProxyEntity, 'All')
 class ShowAllHTTPProxy(NavigateStep):
     """Navigate to All http-proxy page"""
 
     VIEW = HTTPProxyView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'HTTP proxies')
-
 
 @navigator.register(HTTPProxyEntity, 'New')
 class AddNewHTTPProxy(NavigateStep):
@@ -88,7 +83,6 @@ class AddNewHTTPProxy(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(HTTPProxyEntity, 'Edit')
 class EditHTTPProxy(NavigateStep):

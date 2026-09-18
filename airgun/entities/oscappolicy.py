@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.oscappolicy import (
     SCAPPoliciesView,
     SCAPPolicyCreateView,
@@ -80,17 +79,13 @@ class OSCAPPolicyEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(OSCAPPolicyEntity, 'All')
 class ShowAllSCAPPolicies(NavigateStep):
     """Navigate to All SCAP Policies screen."""
 
     VIEW = SCAPPoliciesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Compliance', 'Policies')
-
 
 @navigator.register(OSCAPPolicyEntity, 'New')
 class NewSCAPPolicy(NavigateStep):
@@ -102,7 +97,6 @@ class NewSCAPPolicy(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(OSCAPPolicyEntity, 'Edit')
 class EditSCAPPolicy(NavigateStep):
@@ -121,7 +115,6 @@ class EditSCAPPolicy(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(OSCAPPolicyEntity, 'Details')
 class DetailsSCAPPolicy(NavigateStep):

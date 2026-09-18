@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.partitiontable import (
     PartitionTableCreateView,
     PartitionTableEditView,
@@ -76,17 +75,13 @@ class PartitionTableEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(PartitionTableEntity, 'All')
 class ShowAllPartitionTables(NavigateStep):
     """Navigate to All Partition Tables page"""
 
     VIEW = PartitionTablesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Templates', 'Partition Tables')
-
 
 @navigator.register(PartitionTableEntity, 'New')
 class AddNewPartitionTable(NavigateStep):
@@ -98,7 +93,6 @@ class AddNewPartitionTable(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(PartitionTableEntity, 'Edit')
 class EditPartitionTable(NavigateStep):
@@ -117,7 +111,6 @@ class EditPartitionTable(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(PartitionTableEntity, 'Clone')
 class ClonePartitionTable(NavigateStep):

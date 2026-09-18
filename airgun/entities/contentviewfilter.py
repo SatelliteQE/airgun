@@ -1,7 +1,6 @@
 from airgun.entities.base import BaseEntity
 from airgun.entities.contentview import ContentViewEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.contentviewfilter import (
     ACTIONS_COLUMN,
     ContentViewFiltersView,
@@ -287,7 +286,6 @@ class ContentViewFilterEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(ContentViewFilterEntity, 'All')
 class ShowAllContentViewFilters(NavigateStep):
     """Navigate to All Content View Filters screen by proceeding through
@@ -306,11 +304,8 @@ class ShowAllContentViewFilters(NavigateStep):
     def prerequisite(self, *args, **kwargs):
         cv_name = kwargs.get('cv_name')
         return self.navigate_to(ContentViewEntity, 'Edit', entity_name=cv_name)
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.parent.filters.select()
-
 
 @navigator.register(ContentViewFilterEntity, 'New')
 class AddNewContentViewFilter(NavigateStep):
@@ -332,7 +327,6 @@ class AddNewContentViewFilter(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new_filter.click()
-
 
 @navigator.register(ContentViewFilterEntity, 'Edit')
 class EditContentViewFilter(NavigateStep):

@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.os import (
     OperatingSystemCreateView,
     OperatingSystemEditView,
@@ -48,17 +47,13 @@ class OperatingSystemEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(OperatingSystemEntity, 'All')
 class ShowAllOperatingSystems(NavigateStep):
     """Navigate to All Operating Systems page"""
 
     VIEW = OperatingSystemsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Provisioning Setup', 'Operating Systems')
-
 
 @navigator.register(OperatingSystemEntity, 'New')
 class AddNewOperatingSystem(NavigateStep):
@@ -70,7 +65,6 @@ class AddNewOperatingSystem(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(OperatingSystemEntity, 'Edit')
 class EditOperatingSystem(NavigateStep):

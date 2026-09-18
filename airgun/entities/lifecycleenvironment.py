@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.lifecycleenvironment import LCECreateView, LCEEditView, LCEView
 
 
@@ -75,17 +74,13 @@ class LCEEntity(BaseEntity):
         view.module_streams.search(module_name, cv=cv_name, repo=repo_name)
         return view.module_streams.table.read()
 
-
 @navigator.register(LCEEntity, 'All')
 class ShowAllLCE(NavigateStep):
     """Navigate to All Lifecycle Environments page"""
 
     VIEW = LCEView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Lifecycle', 'Lifecycle Environments')
-
 
 @navigator.register(LCEEntity, 'New Path')
 class AddNewLCEPath(NavigateStep):
@@ -98,7 +93,6 @@ class AddNewLCEPath(NavigateStep):
     def step(self, *args, **kwargs):
         self.parent.browser.click(self.parent.new_path)
 
-
 @navigator.register(LCEEntity, 'New Environment')
 class AddNewLCE(NavigateStep):
     """Navigate to New Lifecycle Environment page"""
@@ -110,7 +104,6 @@ class AddNewLCE(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.lce(kwargs.get('entity_name')).new_child.click()
-
 
 @navigator.register(LCEEntity, 'Edit')
 class EditLCE(NavigateStep):

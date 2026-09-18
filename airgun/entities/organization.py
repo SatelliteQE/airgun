@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.common import BaseLoggedInView, WrongContextAlert
 from airgun.views.organization import (
     OrganizationCreateView,
@@ -73,11 +72,8 @@ class ShowAllOrganizations(NavigateStep):
     """Navigate to All Organizations page"""
 
     VIEW = OrganizationsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'Organizations')
-
 
 @navigator.register(OrganizationEntity, 'New')
 class AddNewOrganization(NavigateStep):
@@ -89,7 +85,6 @@ class AddNewOrganization(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.browser.click(self.parent.new)
-
 
 @navigator.register(OrganizationEntity, 'Edit')
 class EditOrganization(NavigateStep):
@@ -108,7 +103,6 @@ class EditOrganization(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(OrganizationEntity, 'Context')
 class SelectOrganizationContext(NavigateStep):
