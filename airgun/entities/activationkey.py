@@ -232,3 +232,7 @@ class EditExistingActivationKey(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
+
+    def am_i_here(self, *args, **kwargs):
+        """Use the activation-key detail route as the readiness signal."""
+        return '/activation_keys/' in self.navigate_obj.browser.page.url

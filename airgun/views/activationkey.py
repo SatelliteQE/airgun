@@ -54,27 +54,23 @@ class ActivationKeyCreateView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        return (
-            self.breadcrumb.is_displayed
-            and self.breadcrumb.locations[0] == 'Activation Keys'
-            and self.breadcrumb.read() == 'New Activation Key'
-        )
+        # The form field is a stable readiness signal; the legacy breadcrumb
+        # markup is not exposed through the PatternFly Playwright widget.
+        return self.name.is_displayed
 
 
 class ActivationKeyEditView(BaseLoggedInView):
     """View for the ActivationKeys Edit page"""
 
+    action_menu = Text(".//button[contains(normalize-space(.), 'Select Action')]")
     breadcrumb = BreadCrumb()
     actions = ActionsDropdown(".//div[contains(@class, 'btn-group')]")
     dialog = ConfirmationDialog()
 
     @property
     def is_displayed(self):
-        return (
-            self.breadcrumb.is_displayed
-            and self.breadcrumb.locations[0] == 'Activation Keys'
-            and self.breadcrumb.read() != 'New Activation Key'
-        )
+        # The action menu is rendered on the detail page after the view hydrates.
+        return self.action_menu.is_displayed
 
     @View.nested
     class details(SatTab):
