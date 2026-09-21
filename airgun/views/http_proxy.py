@@ -30,11 +30,8 @@ class HTTPProxyCreateView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        return (
-            self.breadcrumb.is_displayed
-            and self.breadcrumb.locations[0] == 'HTTP proxies'
-            and self.breadcrumb.read() == 'New HTTP proxy'
-        )
+        # The form field is stable across the legacy and Playwright page shells.
+        return self.http_proxy.name.is_displayed
 
     @View.nested
     class http_proxy(SatTab):
@@ -60,8 +57,4 @@ class HTTPProxyCreateView(BaseLoggedInView):
 class HTTPProxyEditView(HTTPProxyCreateView):
     @property
     def is_displayed(self):
-        return (
-            self.breadcrumb.is_displayed
-            and self.breadcrumb.locations[0] == 'Http proxies'
-            and self.breadcrumb.read().startswith('Edit ')
-        )
+        return self.http_proxy.name.is_displayed
