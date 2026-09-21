@@ -58,10 +58,11 @@ class NavigateStep(navmazing.NavigateStep):
     def am_i_here(self, *args, **kwargs):
         """Describes if the navigation is already at the requested destination.
 
-        By default, airgun relies on view's ``is_displayed`` property to
-        determine whether navigation succeeded. If positional argument
-        ``entity_name`` was passed and view has ``BreadCrumb`` widget, it will
-        also ensure second location in breadcrumb is provided entity name.
+        By default, airgun relies on the view's ``is_displayed`` property to
+        determine whether navigation succeeded. Entity names are intentionally
+        not compared with breadcrumb text because Satellite often renders a
+        display label (for example, a domain's DNS name) instead of the value
+        used by the entity lookup.
 
         This method may be overridden on specific entity's NavigateStep level
         for more complex logic if needed.
@@ -69,13 +70,7 @@ class NavigateStep(navmazing.NavigateStep):
         :return: whether navigator is at requested destination or not.
         :rtype: bool
         """
-        entity_name = kwargs.get('entity_name')
         try:
-            if entity_name and hasattr(self.view, 'breadcrumb'):
-                return self.view.is_displayed and self.view.breadcrumb.locations[1] in (
-                    entity_name,
-                    f'Edit {entity_name}',
-                )
             return self.view.is_displayed
         except (AttributeError, NoSuchElementException):
             return False

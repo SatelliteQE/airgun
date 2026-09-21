@@ -18,7 +18,9 @@ class MediumView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.title.is_displayed
+        # Satellite's current page heading is "Installation medium
+        # configuration"; the create action is the stable page signal.
+        return self.new.is_displayed
 
 
 class MediaCreateView(BaseLoggedInView):

@@ -21,6 +21,7 @@ from widgetastic.widget import (
 )
 from widgetastic.xpath import quote
 from widgetastic_patternfly5 import (
+    BreadCrumb as PF5BreadCrumb,
     Button,
     Button as PF5Button,
     Dropdown as PF5Dropdown,
@@ -48,6 +49,14 @@ from widgetastic_patternfly5.ouia import (
 
 from airgun.exceptions import DisabledWidgetError, ReadOnlyWidgetError
 from airgun.utils import get_widget_by_name
+
+# Satellite still serves legacy breadcrumb markup on a number of pages while
+# newer pages use PatternFly's navigation markup. Keep the shared widget able
+# to read both forms during the Playwright migration.
+PF5BreadCrumb.ROOT = (
+    './/nav[contains(@class, "-c-breadcrumb")]/ol'
+    ' | .//div[contains(@class, "breadcrumbs")]//ol'
+)
 
 
 class FlashMessage(ParametrizedView):
