@@ -1312,6 +1312,18 @@ class SatFlashMessages(FlashMessages):
     MSG_LOCATOR = './/div[contains(@class, "foreman-toast")]'
     msg_class = SatFlashMessage
 
+    def assert_no_error(self, *args, **kwargs):
+        # Playwright returns from the action before Satellite's toast is
+        # attached to the DOM. Wait briefly so delayed error notifications are
+        # not mistaken for a successful action.
+        wait_for(
+            lambda: self.msg_count > 0,
+            timeout=2,
+            delay=0.1,
+            silent_failure=True,
+        )
+        return super().assert_no_error(*args, **kwargs)
+
 
 class ValidationErrors(Widget):
     """Widget for tracking all improperly filled inputs inside view, which are
