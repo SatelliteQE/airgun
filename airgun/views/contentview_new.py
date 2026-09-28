@@ -4,6 +4,7 @@ from widgetastic.widget import Checkbox, ParametrizedView, Text, TextInput, View
 from widgetastic_patternfly5 import (
     Alert as PF5Alert,
     BreadCrumb,
+    Radio as PF5Radio,
     Tab,
 )
 from widgetastic_patternfly5.ouia import (
@@ -14,7 +15,6 @@ from widgetastic_patternfly5.ouia import (
     Modal as PF5Modal,
     Modal as PF5OUIAModal,
     PatternflyTable as PF5OUIAPatternflyTable,
-    Radio as PF5Radio,
     Select as PF5OUIASelect,
     Switch as PF5OUIASwitch,
     Text as PF5OUIAText,

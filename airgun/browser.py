@@ -11,7 +11,6 @@ from playwright.sync_api import Error, sync_playwright
 from wait_for import TimedOutError, wait_for
 from widgetastic.browser import Browser, DefaultPlugin
 from widgetastic.exceptions import NoAlertPresentException
-
 from widgetastic.xpath import normalize_space
 
 from airgun import settings
@@ -335,9 +334,9 @@ class AirgunBrowser(Browser):
         """
         el = self.element(locator, *args, **kwargs)
         try:
-            raw = el.inner_text() or ""
+            raw = el.inner_text() or ''
         except Error:
-            raw = el.text_content() or ""
+            raw = el.text_content() or ''
         return normalize_space(raw)
 
     def get_client_datetime(self):
