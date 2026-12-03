@@ -291,3 +291,4 @@ class VirtwhoConfigureDetailsView(BaseLoggedInView):
         command = Text("//pre[@id='config_command']")
         script = VirtwhoConfigureScript()
         download = Text("//a[normalize-space(.)='Download the script']")
+        deploy_config = Text("//a[normalize-space()='Deploy config']")
