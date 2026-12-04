@@ -992,7 +992,12 @@ class PF4Search(Search):
             self.browser.clear(self.search_field)
 
     def search(self, value):
+        """Clear the current filter and submit a search query."""
         self.clear()
+        self.submit(value)
+
+    def submit(self, value):
+        """Fill and submit a search query without clearing the current filter."""
         self.fill(value)
         if self.search_button.is_displayed:
             self.search_button.click()

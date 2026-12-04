@@ -8,6 +8,7 @@ from widgetastic.widget import (
     View,
 )
 from widgetastic_patternfly import BreadCrumb, Button
+from widgetastic_patternfly5 import Tab as PF5Tab
 from widgetastic_patternfly5.ouia import Button as PF5OUIAButton
 
 from airgun.exceptions import ReadOnlyWidgetError
@@ -41,7 +42,11 @@ class SatSubscriptionsViewTable(SatTable):
     component instead of a table, so we need to check if the table exists first.
     """
 
-    NO_RESULTS_MESSAGE = 'No subscriptions match your search criteria.'
+    NO_RESULTS_MESSAGE = 'No Results No subscriptions match your search criteria.'
+    # Override tbody_row to only match actual data rows, not empty state rows
+    tbody_row = Text(
+        './/tbody/tr[starts-with(@data-ouia-component-id, "subscriptions-table-row-")]'
+    )
 
     @property
     def is_displayed(self):
@@ -61,7 +66,7 @@ class SatSubscriptionsViewTable(SatTable):
 
     @property
     def search_settled(self):
-        """True when AJAX search finished: real rows or the explicit no-match message."""
+        """True when AJAX search finished: real rows are present."""
         if not self.is_displayed or not self.tbody_row.is_displayed:
             return False
         return bool(self.tbody_row.read())
@@ -104,7 +109,7 @@ class SubscriptionListView(BaseLoggedInView, SearchableViewMixinPF4):
     """List of all subscriptions."""
 
     table = SatSubscriptionsViewTable(
-        locator='//div[@id="subscriptions-table"]//table',
+        locator='//table[@data-ouia-component-id="subscriptions-table"]',
         column_widgets={
             'Select all rows': Checkbox(locator=".//input[@type='checkbox']"),
             'Name': Text('./a'),
@@ -127,7 +132,7 @@ class SubscriptionListView(BaseLoggedInView, SearchableViewMixinPF4):
     progressbar = ProgressBar('//div[contains(@class,"progress-bar-striped")]')
     confirm_deletion = DeleteSubscriptionConfirmationDialog()
     blank_page = Text("//div[contains(@class, 'pf-v5-c-empty-state')]")
-    displayed_table_headers = '//div[@id="subscriptions-table"]//table/thead/tr/th'
+    displayed_table_headers = '//table[@data-ouia-component-id="subscriptions-table"]//thead/tr/th'
 
     @property
     def is_displayed(self):
@@ -150,10 +155,11 @@ class SubscriptionListView(BaseLoggedInView, SearchableViewMixinPF4):
             return None
         self.searchbox.search(query)
         self.browser.plugin.ensure_page_safe(timeout=60)
+        # Wait longer for search to complete
         wait_for(
             lambda: self.table.search_settled,
             timeout=30,
-            delay=1,
+            delay=2,
             handle_exception=True,
             logger=self.logger,
         )
@@ -176,24 +182,24 @@ class ManageManifestView(BaseLoggedInView, PF5ModalViewMixin):
     close_button = PF5OUIAButton('manage-manifest-close-button')
 
     @View.nested
-    class manifest(SatTab):
+    class manifest(PF5Tab):
+        ROOT = './/section[@id="manifest-history-tabs-pane-1"]'
         alert_message = Text('.//div[contains(@class, "pf-v5-c-alert")]')
-        expire_header = Text('//div[@id="manifest-history-tabs-pane-1"]/div/div/h4')
-        expire_message = Text(
-            '//div[@id="manifest-history-tabs-pane-1"]/div/div/h4//following-sibling::div'
+        expire_header = Text('.//h4[contains(@class, "pf-v5-c-alert__title")]')
+        expire_message = Text('.//div[contains(@class, "pf-v5-c-alert__description")]')
+        expire_date = Text('.//div[contains(@class, "pf-m-7-col") and contains(., "Expire")]')
+        manifest_file = FileInput(
+            locator='.//div[contains(@class, "pf-v5-c-file-upload")]//input[@type="file"]'
         )
-        expire_date = Text(
-            '//div[@id="manifest-history-tabs-pane-1"]/div/hr//following-sibling::div[2]/div[2]'
-        )
-        manifest_file = FileInput(id='usmaFile')
         refresh_button = PF5OUIAButton('refresh-manifest-button-tooltip')
         delete_button = PF5OUIAButton('delete-manifest-button-tooltip')
 
     @View.nested
-    class manifest_history(SatTab):
+    class manifest_history(PF5Tab):
+        ROOT = './/section[@id="manifest-history-tabs-pane-2"]'
         TAB_NAME = 'Manifest History'
         table = SatTable(
-            locator='//div[@id="manifest-history-tabs"]//table',
+            locator='.//table',
             column_widgets={'Status': Text(), 'Message': Text(), 'Timestamp': Text()},
         )
 

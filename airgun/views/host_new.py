@@ -47,7 +47,7 @@ from widgetastic_patternfly5.ouia import (
 )
 
 from airgun.views.cloud_insights import BulkSelectMenuToggle
-from airgun.views.common import BaseLoggedInView, PF5LCESelectorGroup, SearchableViewMixinPF4
+from airgun.views.common import BaseLoggedInView, PF5LCESelectorGroup, SearchableHostsViewMixin
 from airgun.widgets import (
     Accordion,
     ActionsDropdown,
@@ -245,7 +245,7 @@ class HostColectionsList(Widget):
         return [self.browser.text(item) for item in self.browser.elements(self.ITEMS)]
 
 
-class HostsView(BaseLoggedInView, SearchableViewMixinPF4):
+class HostsView(BaseLoggedInView, SearchableHostsViewMixin):
     """New All Hosts view.
     Note: This is a minimal implementation of the new Hosts page, and currently it serves only to transition
     to the now-legacy UI page.
@@ -541,9 +541,7 @@ class NewHostDetailsView(BaseLoggedInView):
 
     @View.nested
     class content(PF5Tab):
-        # TODO Setting ROOT is just a workaround because of BZ 2119076,
-        # once this gets fixed we should use the parametrized locator from Tab class
-        ROOT = './/div'
+        ROOT = './/section[contains(@class, "host-content-tabs-section")]'
         transient_install_alert = PF5OUIAAlert('image-mode-alert-info')
 
         @View.nested
@@ -972,6 +970,14 @@ class NewHostDetailsView(BaseLoggedInView):
         search_bar = SearchInput(locator='.//input[contains(@aria-label, "search-field")]')
         cve_menu_toggle = PF5Button(".//button[contains(@class, 'pf-v5-c-menu-toggle')]")
         no_cves_found_message = Text('.//h5[contains(@class, "pf-v5-c-empty-state__title-text")]')
+
+        # Locator template for filter chip close button
+        # Used to close Advisory filter before searching (workaround for SAT-52048)
+        close_filter_locator = (
+            '//div[contains(@class, "pf-v5-c-chip-group") and '
+            './/span[contains(@class, "pf-v5-c-chip-group__label") and text()="{filter_name}"]]'
+            '//button[@aria-label="close"]'
+        )
 
         vulnerabilities_table = PF5OUIAExpandableTable(
             component_id='cves-table',

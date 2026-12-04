@@ -71,6 +71,7 @@ class CloudInventoryEntity(BaseEntity):
     def sync_inventory_status(self):
         """Sync Inventory status"""
         view = self.navigate_to(self, 'All')
+        wait_for(lambda: view.sync_status.is_displayed, timeout=10)
         view.sync_status.click()
 
     def read_sync_status_toast(self, expected_text='Registered hosts in organization', timeout=60):
@@ -102,6 +103,8 @@ class CloudInventoryEntity(BaseEntity):
         Generate and upload inventory report for a specific organization.
         """
         view = self.navigate_to(self, 'All')
+        view.wait_displayed()
+        wait_for(lambda: view.inventory_list.is_displayed, timeout=10)
         view.inventory_list.toggle(entity_name)
         view.inventory_list.generate_and_upload.click()
         # self.browser.plugin.ensure_page_safe(timeout='10s')
@@ -111,6 +114,8 @@ class CloudInventoryEntity(BaseEntity):
         Generate inventory report (without upload) for a specific organization.
         """
         view = self.navigate_to(self, 'All')
+        view.wait_displayed()
+        wait_for(lambda: view.inventory_list.is_displayed, timeout=10)
         view.inventory_list.toggle(entity_name)
         view.inventory_list.generate_report.click()
         # self.browser.plugin.ensure_page_safe(timeout='10s')
@@ -120,6 +125,8 @@ class CloudInventoryEntity(BaseEntity):
         Download inventory report for a specific organization.
         """
         view = self.navigate_to(self, 'All')
+        view.wait_displayed()
+        wait_for(lambda: view.inventory_list.is_displayed, timeout=10)
         view.inventory_list.toggle(org_name)
         view.inventory_list.download_report.click()
         time.sleep(3)

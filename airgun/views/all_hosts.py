@@ -31,7 +31,7 @@ from widgetastic_patternfly5.ouia import (
 from airgun.views.common import (
     BaseLoggedInView,
     PF5LCESelectorGroup,
-    SearchableViewMixinPF4,
+    SearchableHostsViewMixin,
     WizardStepView,
 )
 from airgun.views.host_new import ManageColumnsView, PF5CheckboxTreeView
@@ -81,7 +81,7 @@ class CVESelect(Select):
     DEFAULT_LOCATOR = './/div[contains(@class, "pf-v5-c-select") and @data-ouia-component-id="select-content-view"]'
 
 
-class AllHostsTableView(BaseLoggedInView, SearchableViewMixinPF4):
+class AllHostsTableView(BaseLoggedInView, SearchableHostsViewMixin):
     title = Text('//h1[normalize-space(.)="Hosts"]')
 
     legacy_kebab = PF5Dropdown(locator='.//div[@id="legacy-ui-kebab"]')
@@ -109,8 +109,8 @@ class AllHostsTableView(BaseLoggedInView, SearchableViewMixinPF4):
     # Additional action buttons
     schedule_a_job = PF5OUIADropdown('schedule-a-job-dropdown')
 
-    table_loading = Text('//h5[normalize-space(.)="Loading"]')
-    no_results = Text('//h5[normalize-space(.)="No Results"]')
+    table_loading = Text(SearchableHostsViewMixin._SEARCH_LOADING)
+    no_results = Text(SearchableHostsViewMixin._SEARCH_EMPTY)
     manage_columns = PF5Button('Manage columns')
     table = PF5OUIATable(
         component_id='hosts-index-table',
@@ -666,6 +666,15 @@ class MenuToggleSelect(PF5Select):
         "//*[contains(@class, 'pf-v5-c-menu__item') and .//*[contains(normalize-space(.), {})]]"
     )
 
+    @property
+    def item_labels(self):
+        """Return option labels, preferring aria-label and falling back to visible text."""
+        with self.opened():
+            return [
+                self.browser.get_attribute('aria-label', option) or self.browser.text(option)
+                for option in self.browser.elements('.//*[@role="option"]')
+            ]
+
 
 class ChangePowerStateModal(PF5Modal):
     """
@@ -768,6 +777,9 @@ class ChangeHostCollectionsModal(PF5Modal):
     """
 
     OUIA_ID = 'bulk-update-host-collections-modal'
+
+    no_host_collections = Text('.//*[normalize-space(.)="No host collections yet"]')
+    create_host_collection = PF5OUIAButton('create-host-collection-button')
 
     title = './/h1[@class="pf-v5-c-modal-box__title"]'
     close_btn = PF5OUIAButton('bulk-update-host-collections-modal-ModalBoxCloseButton')

@@ -1,54 +1,85 @@
 from widgetastic.widget import Text, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import Tab as PF5Tab
 
 from airgun.views.common import (
     BaseLoggedInView,
-    ReadOnlyEntry,
-    SatTab,
     SatTable,
+    SearchableViewMixinPF4,
 )
-from airgun.widgets import Search
 
 
-class FilesView(BaseLoggedInView):
+class FilesView(BaseLoggedInView, SearchableViewMixinPF4):
     """Main Files view"""
 
-    title = Text("//h1[contains(., 'Files')]")
-    table = SatTable('.//table', column_widgets={'Name': Text('./a'), 'Path': Text('./a')})
-
-    search_box = Search()
-
-    def search(self, query):
-        self.search_box.search(query)
-        return self.table.read()
+    title = Text("//h1[normalize-space(.)='Files']")
+    table = SatTable(
+        ".//table[.//th[normalize-space(.)='Name'] and .//th[normalize-space(.)='Path'] "
+        "and .//th[normalize-space(.)='Checksum']]",
+        column_widgets={'Name': Text('./a')},
+    )
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
+
+
+class FileRepositoryType(Text):
+    """Read the repository type from its icon's accessible label."""
+
+    def read(self):
+        return self.browser.get_attribute('aria-label', self).removesuffix('_type_icon')
+
+
+class FileContentTab(PF5Tab):
+    """RoutedTabs renders its content in a sibling div rather than a tab panel."""
+
+    ROOT = './/div[@data-ouia-component-id="routed-tabs"]/following-sibling::div[1]'
+
+    def read(self):
+        """Activate this route before reading its rendered content."""
+        self.select()
+        return super().read()
 
 
 class FileDetailsView(BaseLoggedInView):
-    breadcrumb = BreadCrumb()
+    file_name = Text('.//h1[@data-ouia-component-id="content-details-text"]')
+    breadcrumb = Text('.//*[@data-ouia-component-id="content-details-breadcrumb"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
-
-        return breadcrumb_loaded and self.breadcrumb.locations[0] == 'Files'
-
-    @View.nested
-    class details(SatTab):
-        path = ReadOnlyEntry(name='Checksum')
-        checksum = ReadOnlyEntry(name='Path')
+        return (
+            self.file_name.is_displayed
+            and self.breadcrumb.is_displayed
+            and self.library_repositories.is_displayed
+            and self.content_views.is_displayed
+        )
 
     @View.nested
-    class content_views(SatTab):
-        TAB_NAME = 'Content Views'
-        cvtable = SatTable(
-            './/table',
+    class details(View):
+        # Keep the existing details dictionary although metadata is now above the tabs.
+        path = Text('.//dl//dt[.//span[normalize-space(text())="Path"]]/following-sibling::dd[1]')
+        checksum = Text(
+            './/dl//dt[.//span[normalize-space(text())="Checksum"]]/following-sibling::dd[1]'
+        )
+
+    @View.nested
+    class library_repositories(FileContentTab):
+        TAB_NAME = 'Library repositories'
+
+        table = SatTable(
+            './/table[@data-ouia-component-id="content-repositories-table"]',
             column_widgets={
                 'Name': Text('./a'),
-                'Environment': Text('./a'),
-                'Version': Text('./a'),
+                'Type': FileRepositoryType('.//*[local-name()="svg" and @aria-label]'),
+                'Product': Text('./a'),
             },
+        )
+
+    @View.nested
+    class content_views(FileContentTab):
+        TAB_NAME = 'Content views'
+
+        cvtable = SatTable(
+            './/table[@data-ouia-component-id="file-content-view-versions-table"]',
+            column_widgets={'Name': Text('./a')},
         )

@@ -20,6 +20,7 @@ from widgetastic_patternfly5.ouia import (
     Select as PF5OUIASelect,
     Text as PF5OUIAText,
     TextInput as PF5OUIATextInput,
+    TypeaheadSelect as PF5OUIATypeaheadSelect,
 )
 
 from airgun.views.common import (
@@ -88,7 +89,7 @@ class JobInvocationCreateView(BaseLoggedInView):
     @View.nested
     class category_and_template(PF5WizardStepView):
         job_category = PF5OUIASelect('job_category')
-        job_template = PF5OUIASelect('job_template')
+        job_template = PF5OUIATypeaheadSelect('job_template')
         job_template_text_input = TextInput(
             locator='//div[contains(@class, "pf-v5-c-form__group") and .//label[.//span[text()="Job template"]]]//input[@type="text"]'
         )
@@ -327,8 +328,16 @@ class JobInvocationStatusView(BaseLoggedInView):
 
         return breadcrumb_loaded and title_loaded and data_loaded and breadcrumb_ok
 
-    def wait_for_result(self, timeout=600, delay=1):
-        """Wait for invocation job(s) to finish"""
+    def _all_hosts_finished(self):
+        """Return whether every target host has a terminal job status."""
+        statuses = self.status.read()
+        total_hosts = self.overall_status.read().get('total_hosts')
+        if not statuses or total_hosts is None:
+            return False
+        return statuses.get('In Progress', 0) == 0 and sum(statuses.values()) == total_hosts
+
+    def wait_for_completion(self, timeout=600, delay=1):
+        """Wait until all target hosts have a terminal job status."""
         wait_for(
             lambda: self.is_displayed,
             timeout=timeout,
@@ -336,11 +345,15 @@ class JobInvocationStatusView(BaseLoggedInView):
             logger=self.logger,
         )
         wait_for(
-            lambda: self.status.read()['In Progress'] == 0,
+            self._all_hosts_finished,
             timeout=timeout,
             delay=1,
             logger=self.logger,
         )
+
+    def wait_for_result(self, timeout=600, delay=1):
+        """Wait for invocation job(s) to finish and refresh the status view."""
+        self.wait_for_completion(timeout=timeout, delay=delay)
         self.browser.refresh()
 
     @View.nested

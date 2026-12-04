@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.file import FileDetailsView, FilesView
 
 
@@ -16,8 +15,16 @@ class FilesEntity(BaseEntity):
         return view.read(widget_names=widget_names)
 
     def read_cv_table(self, entity_name):
+        """Read published content view versions containing the file."""
         view = self.navigate_to(self, 'Details', entity_name=entity_name)
+        view.content_views.select()
         return view.content_views.cvtable.read()
+
+    def read_repository_table(self, entity_name):
+        """Read Library repositories containing the file."""
+        view = self.navigate_to(self, 'Details', entity_name=entity_name)
+        view.library_repositories.select()
+        return view.library_repositories.table.read()
 
 
 @navigator.register(FilesEntity, 'All')
@@ -26,13 +33,12 @@ class ShowAllFiles(NavigateStep):
 
     VIEW = FilesView
 
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Content Types', 'Files')
 
 
 @navigator.register(FilesEntity, 'Details')
-class ShowPackageDetails(NavigateStep):
+class ShowFileDetails(NavigateStep):
     """Navigate to File Details page by clicking on file name"""
 
     VIEW = FileDetailsView
@@ -47,5 +53,4 @@ class ShowPackageDetails(NavigateStep):
 
     def am_i_here(self, *args, **kwargs):
         entity_name = kwargs.get('entity_name')
-        self.view.file_name = entity_name
-        return self.view.is_displayed and self.view.breadcrumb.locations[1] == entity_name
+        return self.view.is_displayed and self.view.file_name.read() == entity_name
