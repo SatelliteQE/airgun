@@ -6,7 +6,7 @@ from widgetastic_patternfly5 import (
     Modal as PF5Modal,
     Pagination as PF5Pagination,
 )
-from widgetastic_patternfly5.components.menus.select import CheckboxSelect
+from widgetastic_patternfly5.components.menus.select import CheckboxSelect as PF5CheckboxSelect
 from widgetastic_patternfly5.ouia import (
     ExpandableTable as PF5OUIAExpandableTable,
 )
@@ -16,7 +16,7 @@ from airgun.views.host_new import PF5CheckboxTreeView
 from airgun.widgets import SearchInput
 
 
-class PreOpenedCheckboxSelect(CheckboxSelect):
+class PreOpenedCheckboxSelect(PF5CheckboxSelect):
     """CheckboxSelect for popper menus opened by an external toggle button."""
 
     @property
@@ -157,10 +157,9 @@ class TableSortWidget(Widget):
     def sort_by(self, column_name):
         """Click the sort button for a specific column."""
         sort_button_locator = (
-            f'//th[contains(@class, "pf-v5-c-table__sort")]'
-            f'//button[contains(@class, "pf-v5-c-table__button")]'
-            f'//span[@class="pf-v5-c-table__text" and contains(., "{column_name}")]'
-            f'/ancestor::button'
+            './/th[contains(@class, "pf-v5-c-table__sort")]'
+            '//button[contains(@class, "pf-v5-c-table__button")'
+            f' and .//span[normalize-space(.)="{column_name}"]]'
         )
         self.browser.click(sort_button_locator)
         self.browser.plugin.ensure_page_safe()
@@ -172,11 +171,12 @@ class CloudVulnerabilityView(BaseLoggedInView):
     title = Text('//h1[normalize-space(.)="Vulnerabilities"]')
 
     # Locator template for filter chip close button
-    close_filter_locator = (
-        '//div[contains(@class, "pf-v5-c-chip-group") and '
-        './/span[contains(@class, "pf-v5-c-chip-group__label") and text()="{filter_name}"]]'
-        '//button[@aria-label="close"]'
+    filter_chip_group_locator = (
+        './/div[contains(concat(" ", normalize-space(@class), " "), " pf-v5-c-chip-group ")'
+        ' and .//span[contains(@class, "pf-v5-c-chip-group__label")'
+        ' and normalize-space(.)="{filter_name}"]]'
     )
+    close_filter_locator = filter_chip_group_locator + '//button[@aria-label="close"]'
 
     cves_with_known_exploits_card = PF5Button(
         '//div[@data-ouia-component-type="PF5/Card"][.//b[text()="CVEs with known exploits"]]'
@@ -202,11 +202,11 @@ class CloudVulnerabilityView(BaseLoggedInView):
     # 2. Click the os_filter_button to open the dropdown
     # 3. Select OS versions from the os_filter_tree (TreeView with checkboxes)
     filter_type_menu = FilterTypeMenu()
-    specific_filter_button = PF5Button(locator='.//button[@aria-label="Options menu"]')
-    # Advisory Filter widgets
     os_filter_button = PF5Button(locator='.//button[@aria-label="Group filter"]')
     os_filter_tree = PF5CheckboxTreeView(locator='.//div[@class="pf-v5-c-tree-view"]')
 
+    # Advisory filter widgets
+    advisory_filter_button = PF5Button(locator='.//button[@aria-label="Options menu"]')
     advisory_filter_select = PreOpenedCheckboxSelect(
         locator='//div[@data-ouia-component-id="Filter by advisory"]'
     )
@@ -219,7 +219,12 @@ class CloudVulnerabilityView(BaseLoggedInView):
     edit_status_modal = EditStatusModal()
 
     one_or_more_hosts_filter_cancel = PF5Button(
-        locator='//div[contains(@class, "pf-v5-c-chip-group") and .//span[contains(@class, "pf-v5-c-chip-group__label") and text()="Hosts"]]//div[contains(@class, "pf-v5-c-chip") and .//span[contains(@class, "pf-v5-c-chip__text") and text()="1 or more"]]//button[@aria-label="close"]'
+        locator=(
+            filter_chip_group_locator.format(filter_name='Hosts')
+            + '//div[contains(@class, "pf-v5-c-chip")'
+            ' and .//span[contains(@class, "pf-v5-c-chip__text") and normalize-space(.)="1 or more"]]'
+            '//button[@aria-label="close"]'
+        )
     )
     table_sort = TableSortWidget()
 

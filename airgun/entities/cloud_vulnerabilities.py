@@ -154,39 +154,44 @@ class CloudVulnerabilityEntity(BaseEntity):
         wait_for(lambda: not modal.is_displayed, timeout=10)
 
     def cancel_specific_filter(self, filter_name):
-        """
-        Based on the filter_name, cancel the specific filter using locator
+        """Clear every selected value for the named filter, if present.
+
         Args:
             filter_name (str): Name of the filter to cancel (i.e. Advisory, Severity, etc.)
         """
         view = self.navigate_to(self, 'All')
-        locator = f'//div[contains(@class, "pf-v5-c-chip-group") and .//span[contains(@class, "pf-v5-c-chip-group__label") and text()="{filter_name}"]]//div[contains(@class, "pf-v5-c-chip")]//button[@aria-label="close"]'
-        wait_for(lambda: view.browser.element(locator).is_displayed, timeout=30)
-        view.browser.element(locator).click()
+        locator = view.close_filter_locator.format(filter_name=filter_name)
+        while buttons := view.browser.elements(locator, check_visibility=True):
+            button = buttons[0]
+            view.browser.click(button)
+            wait_for(
+                lambda button=button: (
+                    button not in view.browser.elements(locator, check_visibility=True)
+                ),
+                timeout=30,
+            )
 
     def cancel_one_or_more_hosts_filter(self):
-        """
-        Cancel the "One or more hosts" filter
-        """
+        """Clear the default Hosts: 1 or more filter, if present."""
         view = self.navigate_to(self, 'All')
-        wait_for(lambda: view.one_or_more_hosts_filter_cancel.is_displayed, timeout=30)
-        view.one_or_more_hosts_filter_cancel.click()
+        if view.one_or_more_hosts_filter_cancel.is_displayed:
+            view.one_or_more_hosts_filter_cancel.click()
 
     def filter_by_advisory(self, advisory_available):
-        """
-        Filter vulnerabilities by advisory using the "Advisory" filter
+        """Select an advisory availability option in the vulnerabilities filter.
 
         Args:
-            advisory_available (bool): Advisory to filter by, if True -> Available checkbox will be selected, if False -> Not available checkbox will be selected
+            advisory_available (bool): Select Available if true, or Not available otherwise.
         """
         view = self.navigate_to(self, 'All')
-        wait_for(lambda: view.vulnerabilities_table.is_displayed, timeout=30)
+        view.vulnerabilities_table.wait_displayed(timeout=30)
         view.filter_type_menu.item_select('Advisory')
-        view.specific_filter_button.click()
-        if advisory_available:
-            view.advisory_filter_select.item_select('Available')
-        else:
-            view.advisory_filter_select.item_select('Not available')
+        if not view.advisory_filter_select.is_displayed:
+            view.advisory_filter_button.click()
+        option = 'Available' if advisory_available else 'Not available'
+        view.advisory_filter_select.item_select(option)
+        view.browser.plugin.ensure_page_safe()
+        view.vulnerabilities_table.wait_displayed(timeout=30)
 
     def filter_by_os(self, os_versions):
         """
@@ -508,8 +513,9 @@ class CloudVulnerabilityEntity(BaseEntity):
             entity.sort_by_column("Severity")
         """
         view = self.navigate_to(self, 'All')
-        wait_for(lambda: view.vulnerabilities_table.is_displayed, timeout=30)
+        view.vulnerabilities_table.wait_displayed(timeout=30)
         view.table_sort.sort_by(column_name)
+        view.vulnerabilities_table.wait_displayed(timeout=30)
 
 
 @navigator.register(CloudVulnerabilityEntity, 'All')
