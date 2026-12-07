@@ -1,3 +1,5 @@
+import json
+import re
 import time
 
 from cached_property import cached_property
@@ -624,10 +626,20 @@ class PF4MultiSelect(GenericLocatorWidget):
     """Typical two-pane multiselect widget. Allows to move items from
     list of ``unassigned`` entities to list of ``assigned`` ones and vice
     versa. PF4 version.
+
+    The lists are located via pane classes instead of the ``aria-labelledby``
+    attributes, as those are only rendered once the pane options are loaded,
+    which happens asynchronously after the resource type is selected.
     """
 
-    unassigned = ItemsList(".//ul[@aria-labelledby='permission-duel-select-available-pane-status']")
-    assigned = ItemsList(".//ul[@aria-labelledby='permission-duel-select-chosen-pane-status']")
+    unassigned = ItemsList(
+        ".//div[contains(@class, 'dual-list-selector__pane') and "
+        "contains(@class, 'pf-m-available')]/div/ul"
+    )
+    assigned = ItemsList(
+        ".//div[contains(@class, 'dual-list-selector__pane') and "
+        "contains(@class, 'pf-m-chosen')]/div/ul"
+    )
     move_to_assigned = Text(".//button[@aria-label='Add selected']")
     move_to_unassigned = Text(".//button[@aria-label='Remove selected']")
 
@@ -638,6 +650,25 @@ class PF4MultiSelect(GenericLocatorWidget):
         locator = locator or f".//div[@id='{id}']"
         super().__init__(parent, locator, logger)
 
+    def _wait_for_options_to_load(self, values, timeout=30):
+        """Wait for pane options to load and return current values."""
+        expected = set(values.get('assigned', ())) | set(values.get('unassigned', ()))
+
+        def _options_ready():
+            current = self.read()
+            if not expected:
+                return bool(current['unassigned'] or current['assigned'])
+            all_options = set(current['unassigned']) | set(current['assigned'])
+            return expected.issubset(all_options)
+
+        wait_for(
+            _options_ready,
+            timeout=timeout,
+            delay=0.5,
+            handle_exception=True,
+        )
+        return self.read()
+
     def fill(self, values):
         """Read current values, find the difference between current and passed
         ones and fills the widget accordingly.
@@ -645,7 +676,7 @@ class PF4MultiSelect(GenericLocatorWidget):
         :param values: dict with keys ``assigned`` and/or ``unassigned``,
             containing list of strings, representing item names
         """
-        current = self.read()
+        current = self._wait_for_options_to_load(values)
         to_add = [res for res in values.get('assigned', ()) if res not in current['assigned']]
         to_remove = [
             res for res in values.get('unassigned', ()) if res not in current['unassigned']
@@ -654,11 +685,18 @@ class PF4MultiSelect(GenericLocatorWidget):
             return False
         if to_add:
             for value in to_add:
-                self.unassigned.fill(value)
+                # the options are loaded asynchronously, wait for the item to appear
+                item = self.browser.wait_for_element(
+                    self.unassigned.ITEM.format(value), parent=self.unassigned, timeout=20
+                )
+                self.browser.click(item)
                 self.move_to_assigned.click()
         if to_remove:
             for value in to_remove:
-                self.assigned.fill(value)
+                item = self.browser.wait_for_element(
+                    self.assigned.ITEM.format(value), parent=self.assigned, timeout=20
+                )
+                self.browser.click(item)
                 self.move_to_unassigned.click()
         return True
 
@@ -1325,13 +1363,17 @@ class PF4FilteredDropdown(GenericLocatorWidget):
         self.browser.clear(self.filter_criteria)
 
     def fill(self, value):
-        """Select specific item from the drop-down
-
-        :param value: string with item value
-        """
-        self.clear()
-        self.filter_criteria.fill(value)
-        self.filter_content.fill(value)
+        """Select specific item from drop-down."""
+        item_locator = self.filter_content.ITEM.format(value)
+        self.browser.click(self.filter_criteria)
+        self.browser.clear(self.filter_criteria)
+        # clear() clicks the input and may toggle the menu closed; re-open if needed
+        if not self.filter_content.is_displayed:
+            self.browser.click(self.filter_criteria)
+        self.browser.send_keys(re.escape(value), self.filter_criteria)
+        item = self.browser.wait_for_element(item_locator, parent=self.filter_content, timeout=20)
+        self.browser.click(item)
+        return True
 
     def read(self):
         """Return drop-down selected item value"""
