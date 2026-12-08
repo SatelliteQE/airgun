@@ -169,11 +169,13 @@ class SubscriptionListView(BaseLoggedInView, SearchableViewMixinPF4):
     @property
     def displayed_table_header_names(self):
         """Return names of visible headers, bypassing Table's cached headers."""
-        return [
-            header.text.strip()
-            for header in self.browser.elements(self.displayed_table_headers)
-            if header.is_displayed() and header.text.strip()
-        ]
+        names = []
+        for header in self.browser.elements(self.displayed_table_headers):
+            if header.is_visible():
+                name = header.inner_text().strip()
+                if name:
+                    names.append(name)
+        return names
 
 
 class ManageManifestView(BaseLoggedInView, PF5ModalViewMixin):

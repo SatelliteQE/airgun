@@ -1,5 +1,6 @@
 from navmazing import NavigateToSibling
 from wait_for import wait_for
+from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
 from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
@@ -97,9 +98,13 @@ class EditUser(NavigateStep):
         self.parent.table.row(username=entity_name)['Username'].widget.click()
 
     def am_i_here(self, *args, **kwargs):
-        """Use the edit form state instead of matching the username in the breadcrumb.
-
-        Satellite renders the user's first and last names in the edit breadcrumb,
-        while this navigation step receives the username as ``entity_name``.
-        """
-        return self.view.is_displayed
+        """Match the username in the form rather than the name in the breadcrumb."""
+        entity_name = kwargs.get('entity_name')
+        try:
+            return bool(
+                entity_name
+                and super().am_i_here(*args, **kwargs)
+                and self.view.user.login.read() == entity_name
+            )
+        except (AttributeError, NoSuchElementException):
+            return False

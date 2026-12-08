@@ -3,6 +3,7 @@ tests.
 """
 
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 import logging
 import os
@@ -21,6 +22,15 @@ from airgun.widgets import (
 )
 
 LOGGER = logging.getLogger(__name__)
+
+@dataclass(frozen=True)
+class _NativeDialogResult:
+    """A resolved dialog's metadata; never retain a live Playwright dialog."""
+
+    type: str
+    message: str
+    cancelled: bool
+
 
 BROWSER_TYPE_MAP = {
     'chrome': 'chromium',
@@ -135,8 +145,8 @@ class PlaywrightBrowserFactory:
                 video = self._page.video
                 if video:
                     video_path = video.path()
-            except (AttributeError, RuntimeError):
-                pass
+            except (AttributeError, RuntimeError, Error):
+                LOGGER.warning('Unable to determine UI session video path', exc_info=True)
 
         for resource, name in [
             (self._page, 'page'),
@@ -152,8 +162,8 @@ class PlaywrightBrowserFactory:
                         resource.stop()
                     else:
                         resource.close()
-            except (RuntimeError, OSError):
-                LOGGER.debug('Error closing %s during finalize', name)
+            except (RuntimeError, OSError, Error):
+                LOGGER.warning('Error closing %s during finalize', name, exc_info=True)
 
         if video_path and os.path.exists(video_path):
             if passed:
@@ -273,13 +283,13 @@ class AirgunBrowserPlugin(DefaultPlugin):
         """Invoked before clicking on an element. Ensure page is fully loaded
         before clicking.
         """
+        self.browser._raise_dialog_error()
         self.ensure_page_safe()
+        self.browser._raise_dialog_error()
 
     def after_click(self, element, locator=None):
-        """Invoked after clicking on an element. Ensure page is fully loaded
-        before proceeding further.
-        """
-        pass
+        """Report an unexpected native dialog before returning from the click."""
+        self.browser._raise_dialog_error()
 
     def do_refresh(self):
         """Refresh current page."""
@@ -303,22 +313,46 @@ class AirgunBrowser(Browser):
         extra_objects.update({'session': session})
         super().__init__(page, plugin_class=AirgunBrowserPlugin, extra_objects=extra_objects)
         self._last_dialog = None
+        self._dialog_policy = None
+        self._dialog_error = None
         self._last_download = None
         self.page.on('download', self._on_download)
-        self.page.on('dialog', self._on_dialog)
+        self.page.context.on('dialog', self._on_dialog)
 
     def _on_download(self, download):
         """Capture downloads for save_downloaded_file()."""
         self._last_download = download
 
     def _on_dialog(self, dialog):
-        """Handle native browser alerts immediately (Playwright requirement).
+        """Resolve native dialogs immediately using the policy set before the action."""
+        policy = self._dialog_policy
+        if policy is None or dialog.page != policy['page'] or policy['handled']:
+            dialog.dismiss()
+            self._dialog_error = (
+                'Unexpected native dialog was dismissed; select a response before the trigger '
+                'with handle_alert_on()'
+            )
+            return
 
-        Playwright auto-dismisses dialogs if not handled in the callback.
-        We accept by default and store the dialog for later inspection.
-        """
-        self._last_dialog = dialog
-        dialog.accept()
+        policy['handled'] = True
+        expected = policy['expected_message']
+        if expected is not None and dialog.message != expected:
+            dialog.dismiss()
+            self._dialog_error = 'Unexpected native dialog did not match the expected message'
+            return
+        if not policy['cancel'] and dialog.type != 'alert' and expected is None:
+            dialog.dismiss()
+            self._dialog_error = 'Cannot accept a native dialog without its exact expected message'
+            return
+        result = _NativeDialogResult(dialog.type, dialog.message, policy['cancel'])
+        if policy['cancel']:
+            dialog.dismiss()
+        else:
+            prompt = policy['prompt']
+            if dialog.type == 'prompt' and prompt is None:
+                prompt = dialog.default_value
+            dialog.accept(prompt_text=prompt)
+        self._last_dialog = result
 
     def text(self, locator, *args, **kwargs):
         """Return visible text using inner_text() instead of text_content().
@@ -434,8 +468,11 @@ class AirgunBrowser(Browser):
             pf5_modal_locator: Pf5ConfirmationDialog,
         }
 
+        self._raise_dialog_error()
         for locator, locator_class in modal_map.items():
-            if self.check_alert(locator):
+            is_displayed = self.check_alert(locator)
+            self._raise_dialog_error()
+            if is_displayed:
                 return locator_class(self.browser)
 
         if self._last_dialog is not None:
@@ -447,6 +484,42 @@ class AirgunBrowser(Browser):
             return False
         return None
 
+    def _raise_dialog_error(self):
+        if self._dialog_error is not None:
+            error, self._dialog_error = self._dialog_error, None
+            raise RuntimeError(error)
+
+    @contextmanager
+    def handle_alert_on(
+        self, cancel=False, wait=30.0, squash=False, prompt=None, check_present=False,
+        expected_message=None,
+    ):
+        """Arm an alert response before the action that opens it.
+
+        Native confirmations require an exact expected message before they
+        can be accepted. DOM-based confirmation dialogs are handled after
+        the action. Unexpected native dialogs are dismissed.
+        """
+        if self._dialog_policy is not None:
+            raise RuntimeError('Nested alert response policies are not supported')
+        self._raise_dialog_error()
+        self._last_dialog = None
+        self._dialog_policy = {
+            'page': self.page,
+            'cancel': cancel,
+            'prompt': prompt,
+            'expected_message': expected_message,
+            'handled': False,
+        }
+        try:
+            yield
+            self.handle_alert(
+                cancel=cancel, wait=wait, squash=squash, prompt=prompt, check_present=check_present
+            )
+        finally:
+            self._dialog_policy = None
+            self._last_dialog = None
+
     def handle_alert(
         self,
         cancel=False,
@@ -455,12 +528,12 @@ class AirgunBrowser(Browser):
         prompt=None,
         check_present=False,
     ):
-        """Handle PF modal dialogs and native browser alerts.
+        """Handle PF modals or inspect a native response armed before the trigger.
 
-        For PF modals, clicks confirm/cancel buttons.
-        For native browser dialogs, the dialog was already auto-accepted
-        by the _on_dialog handler installed in __init__.
+        Use :meth:`handle_alert_on` around the action that opens a native
+        dialog. An unarmed native dialog is dismissed instead of accepted.
         """
+        self._raise_dialog_error()
         # widgetastic's ClickableMixin passes wait=2.0 which is too short
         # for PF5 modals that render asynchronously
         wait = max(wait, 10.0)
@@ -486,9 +559,10 @@ class AirgunBrowser(Browser):
                 popup.confirm()
             return True
 
-        # Native Playwright dialog (already auto-accepted by _on_dialog handler)
-        if hasattr(popup, 'type'):
-            self.logger.info('  native dialog was auto-accepted: %s', popup.message)
+        if isinstance(popup, _NativeDialogResult):
+            if popup.cancelled != cancel:
+                raise RuntimeError('Native dialog response must be selected before the trigger')
+            self.logger.info('  native dialog resolved: %s', popup.type)
             return True
 
         if squash:

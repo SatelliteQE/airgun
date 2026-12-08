@@ -248,19 +248,21 @@ class HostsView(BaseLoggedInView, SearchableHostsViewMixin):
     )
     displayed_table_headers = './/table/thead/tr/th[not(@hidden)]'
 
-    def get_row_kebab(self, row_index):
+    def get_row_kebab(self, row_index=None, *, row=None):
         """Get kebab menu widget for a specific row.
 
         The kebab menu is always in the last column, but its position
         varies based on which columns are visible via 'Manage columns'.
 
         Args:
-            row_index: Index of the row in the table
+            row_index: Index of the row in the table, when ``row`` is not provided
+            row: An already identified table row
 
         Returns:
             MenuToggleButtonMenu widget for the specified row
         """
-        row = self.table[row_index]
+        if row is None:
+            row = self.table[row_index]
         return MenuToggleButtonMenu(
             parent=row,
             locator='.//td[last()]//button[contains(@class, "pf-v5-c-menu-toggle")]/..',

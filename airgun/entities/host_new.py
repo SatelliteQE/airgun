@@ -1,7 +1,6 @@
 from navmazing import NavigateToSibling
-from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
 from wait_for import wait_for
-from widgetastic.exceptions import RowNotFound
+from widgetastic.exceptions import NoSuchElementException, RowNotFound
 
 from airgun.entities.all_hosts import AllHostsEntity
 from airgun.entities.host import HostEntity
@@ -98,8 +97,9 @@ class NewHostEntity(HostEntity):
         view.wait_displayed()
         self.browser.plugin.ensure_page_safe()
         view.search(entity_name)
-        view.get_row_kebab(0).item_select('Delete')
-        self.browser.handle_alert()
+        row = view.table.row(name=entity_name)
+        with self.browser.handle_alert_on(cancel=cancel):
+            view.get_row_kebab(row=row).item_select('Delete')
         self.browser.refresh()
 
     def run_bootc_job(self, entity_name, job_name, job_options=None):
@@ -1365,7 +1365,7 @@ class ShowNewHostDetails(NavigateStep):
             open_host,
             timeout=30,
             delay=1,
-            handle_exception=(NoSuchElementException, RowNotFound, StaleElementReferenceException),
+            handle_exception=(NoSuchElementException, RowNotFound),
         )
 
 

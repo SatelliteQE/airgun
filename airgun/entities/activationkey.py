@@ -1,5 +1,6 @@
 from navmazing import NavigateToSibling
 from wait_for import wait_for
+from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
 from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
@@ -234,5 +235,14 @@ class EditExistingActivationKey(NavigateStep):
         self.parent.table.row(name=entity_name)['Name'].widget.click()
 
     def am_i_here(self, *args, **kwargs):
-        """Use the activation-key detail route as the readiness signal."""
-        return '/activation_keys/' in self.navigate_obj.browser.page.url
+        """Require the requested activation key, not just any detail route."""
+        entity_name = kwargs.get('entity_name')
+        try:
+            return bool(
+                entity_name
+                and '/activation_keys/' in self.navigate_obj.browser.page.url
+                and self.view.is_displayed
+                and self.view.details.name.read() == entity_name
+            )
+        except (AttributeError, NoSuchElementException):
+            return False

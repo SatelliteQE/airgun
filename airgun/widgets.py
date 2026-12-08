@@ -2,7 +2,6 @@ import json
 import re
 
 from cached_property import cached_property
-from selenium.common.exceptions import StaleElementReferenceException
 from wait_for import wait_for
 from widgetastic.exceptions import NoSuchElementException, WidgetOperationFailed
 from widgetastic.widget import (
@@ -3110,8 +3109,8 @@ class FieldWithEditButton(Widget):
         def _validation_finished():
             elements = self.browser.elements(self.confirm_button.__locator__())
             if not elements:
-                # Button removed from the DOM -> value accepted.
-                return True
+                # Confirm is removed on success; wait until the edit button returns.
+                return self.edit_button.is_displayed
             # Button still present -> validation finished only once it is
             # re-enabled (which happens together with the error message).
             try:
@@ -3120,10 +3119,11 @@ class FieldWithEditButton(Widget):
                     'pf-m-disabled' in classes
                     or 'pf-m-aria-disabled' in classes
                     or self.browser.get_attribute('disabled', elements[0]) is not None
+                    or self.browser.get_attribute('aria-disabled', elements[0]) == 'true'
                 )
-            except (NoSuchElementException, StaleElementReferenceException):
-                # Button removed while being inspected -> value accepted.
-                return True
+            except NoSuchElementException:
+                # The button changed while inspecting it; observe the next state.
+                return False
             return not disabled
 
         wait_for(_validation_finished, timeout=5, delay=0.5)

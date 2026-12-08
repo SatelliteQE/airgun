@@ -150,8 +150,9 @@ class HostEntity(BaseEntity):
         """Delete host from the system"""
         view = self.navigate_to(self, 'All')
         view.search(entity_name)
-        view.get_row_kebab(0).item_select('Delete')
-        self.browser.handle_alert()
+        row = view.table.row(name=entity_name)
+        with self.browser.handle_alert_on(cancel=cancel):
+            view.get_row_kebab(row=row).item_select('Delete')
         self.browser.refresh()
         # Workaround for SAT-38950: Flash message may not appear properly
         # wait_for(

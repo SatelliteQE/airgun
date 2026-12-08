@@ -1,5 +1,5 @@
-from selenium.common.exceptions import NoSuchElementException
 from wait_for import wait_for
+from widgetastic.exceptions import NoSuchElementException
 from widgetastic.widget import Table, Text, View
 from widgetastic_patternfly5 import (
     BreadCrumb,

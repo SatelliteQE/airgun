@@ -1,7 +1,7 @@
 from time import sleep
 
-from selenium.common.exceptions import NoSuchElementException
 from wait_for import TimedOutError, wait_for
+from widgetastic.exceptions import NoSuchElementException
 from widgetastic.widget import Checkbox, Text, TextInput, View
 from widgetastic_patternfly5 import (
     BreadCrumb,

@@ -185,7 +185,7 @@ class SubscriptionEntity(BaseEntity):
             )
             manage_columns_view.fill(columns)
             manage_columns_view.submit()
-            self.browser.selenium.refresh()
+            self.browser.refresh()
             self.browser.plugin.ensure_page_safe()
         sleep(5)
         view = SubscriptionListView(self.browser, logger=self.browser.logger)

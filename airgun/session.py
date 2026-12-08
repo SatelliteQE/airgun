@@ -278,10 +278,7 @@ class Session:
         satellite.
         """
         if self._session_cookie:
-            LOGGER.info(
-                'Starting UI session id: %r from a session cookie',
-                self._session_cookie.cookies.get_dict()['_session_id'],
-            )
+            LOGGER.info('Starting UI session %r from a session cookie', self.name)
         else:
             LOGGER.info('Starting UI session %r for user %r', self.name, self._user)
         self._factory = PlaywrightBrowserFactory(
@@ -303,9 +300,15 @@ class Session:
             self.navigator.dest_dict = navigator.dest_dict.copy()
             if self._session_cookie is None and self._login:
                 self.login.login({'username': self._user, 'password': self._password})
-        except Exception as exception:
-            self.__exit__(*sys.exc_info())
-            raise exception
+        except Exception:
+            try:
+                if self.browser is None:
+                    self._factory.finalize(False)
+                else:
+                    self.__exit__(*sys.exc_info())
+            except Exception:
+                LOGGER.exception('Failed to clean up after UI session startup failure')
+            raise
 
     def take_screenshot(self):
         """Take screen shot from the current browser window.
