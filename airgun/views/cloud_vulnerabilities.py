@@ -6,6 +6,7 @@ from widgetastic_patternfly5 import (
     Modal as PF5Modal,
     Pagination as PF5Pagination,
 )
+from widgetastic_patternfly5.components.menus.select import CheckboxSelect as PF5CheckboxSelect
 from widgetastic_patternfly5.ouia import (
     ExpandableTable as PF5OUIAExpandableTable,
 )
@@ -13,6 +14,24 @@ from widgetastic_patternfly5.ouia import (
 from airgun.views.common import BaseLoggedInView
 from airgun.views.host_new import PF5CheckboxTreeView
 from airgun.widgets import SearchInput
+
+
+class PreOpenedCheckboxSelect(PF5CheckboxSelect):
+    """CheckboxSelect for popper menus opened by an external toggle button."""
+
+    @property
+    def is_open(self):
+        return True
+
+    @property
+    def is_enabled(self):
+        return True
+
+    def open(self):
+        pass
+
+    def close(self, ignore_nonpresent=False):
+        pass
 
 
 class EditBusinessRiskModal(PF5Modal):
@@ -130,17 +149,34 @@ class ExportMenu(Widget):
         self.browser.click(item_locator)
 
 
+class TableSortWidget(Widget):
+    """Widget for sorting table columns by clicking column headers."""
+
+    ROOT = './/table[@data-ouia-component-id="cves-table"]'
+
+    def sort_by(self, column_name):
+        """Click the sort button for a specific column."""
+        sort_button_locator = (
+            './/th[contains(@class, "pf-v5-c-table__sort")]'
+            '//button[contains(@class, "pf-v5-c-table__button")'
+            f' and .//span[normalize-space(.)="{column_name}"]]'
+        )
+        self.browser.click(sort_button_locator)
+        self.browser.plugin.ensure_page_safe()
+
+
 class CloudVulnerabilityView(BaseLoggedInView):
     """Main Insights Vulnerabilities view."""
 
     title = Text('//h1[normalize-space(.)="Vulnerabilities"]')
 
     # Locator template for filter chip close button
-    close_filter_locator = (
-        '//div[contains(@class, "pf-v5-c-chip-group") and '
-        './/span[contains(@class, "pf-v5-c-chip-group__label") and text()="{filter_name}"]]'
-        '//button[@aria-label="close"]'
+    filter_chip_group_locator = (
+        './/div[contains(concat(" ", normalize-space(@class), " "), " pf-v5-c-chip-group ")'
+        ' and .//span[contains(@class, "pf-v5-c-chip-group__label")'
+        ' and normalize-space(.)="{filter_name}"]]'
     )
+    close_filter_locator = filter_chip_group_locator + '//button[@aria-label="close"]'
 
     cves_with_known_exploits_card = PF5Button(
         '//div[@data-ouia-component-type="PF5/Card"][.//b[text()="CVEs with known exploits"]]'
@@ -169,12 +205,28 @@ class CloudVulnerabilityView(BaseLoggedInView):
     os_filter_button = PF5Button(locator='.//button[@aria-label="Group filter"]')
     os_filter_tree = PF5CheckboxTreeView(locator='.//div[@class="pf-v5-c-tree-view"]')
 
+    # Advisory filter widgets
+    advisory_filter_button = PF5Button(locator='.//button[@aria-label="Options menu"]')
+    advisory_filter_select = PreOpenedCheckboxSelect(
+        locator='//div[@data-ouia-component-id="Filter by advisory"]'
+    )
+
     # Bulk actions menu
     bulk_actions = BulkActionsMenu()
 
     # Modals
     edit_business_risk_modal = EditBusinessRiskModal()
     edit_status_modal = EditStatusModal()
+
+    one_or_more_hosts_filter_cancel = PF5Button(
+        locator=(
+            filter_chip_group_locator.format(filter_name='Hosts')
+            + '//div[contains(@class, "pf-v5-c-chip")'
+            ' and .//span[contains(@class, "pf-v5-c-chip__text") and normalize-space(.)="1 or more"]]'
+            '//button[@aria-label="close"]'
+        )
+    )
+    table_sort = TableSortWidget()
 
     vulnerabilities_table = PF5OUIAExpandableTable(
         component_id='cves-table',
@@ -189,6 +241,7 @@ class CloudVulnerabilityView(BaseLoggedInView):
             'Applies to OS': Text('.//td[@data-label="Applies to OS"]'),
             'Business risk': Text('.//td[@data-label="Business risk"]'),
             'Status': Text('.//td[@data-label="Status"]'),
+            'Advisory': Text('.//td[@data-label="Advisory"]'),
             'Column with row actions': RowActionsMenu(),
         },
     )
