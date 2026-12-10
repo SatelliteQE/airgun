@@ -181,6 +181,7 @@ class CapsuleDetailsView(BaseLoggedInView):
 
         top_content_table = PF5OUIAExpandableTable(
             component_id='capsule-content-table',
+            locator='.//table[contains(@class, "pf-v5-c-table") and @data-ouia-component-id="capsule-content-table"]',
             column_widgets={
                 0: PF5Button(locator='./button[@aria-label="Details"]'),
                 'Environment': Text('./a'),
@@ -191,6 +192,7 @@ class CapsuleDetailsView(BaseLoggedInView):
 
         mid_content_table = PF5OUIAExpandableTable(
             component_id='expandable-content-views',
+            locator='.//table[contains(@class, "pf-v5-c-table") and @data-ouia-component-id="expandable-content-views"]',
             column_widgets={
                 0: Button(locator='./button[@aria-label="Details"]'),
                 'Content view': Text('./span/a'),
