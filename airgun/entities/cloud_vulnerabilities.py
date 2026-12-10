@@ -153,6 +153,46 @@ class CloudVulnerabilityEntity(BaseEntity):
         modal.save.click()
         wait_for(lambda: not modal.is_displayed, timeout=10)
 
+    def cancel_specific_filter(self, filter_name):
+        """Clear every selected value for the named filter, if present.
+
+        Args:
+            filter_name (str): Name of the filter to cancel (i.e. Advisory, Severity, etc.)
+        """
+        view = self.navigate_to(self, 'All')
+        locator = view.close_filter_locator.format(filter_name=filter_name)
+        while buttons := view.browser.elements(locator, check_visibility=True):
+            button = buttons[0]
+            view.browser.click(button)
+            wait_for(
+                lambda button=button: (
+                    button not in view.browser.elements(locator, check_visibility=True)
+                ),
+                timeout=30,
+            )
+
+    def cancel_one_or_more_hosts_filter(self):
+        """Clear the default Hosts: 1 or more filter, if present."""
+        view = self.navigate_to(self, 'All')
+        if view.one_or_more_hosts_filter_cancel.is_displayed:
+            view.one_or_more_hosts_filter_cancel.click()
+
+    def filter_by_advisory(self, advisory_available):
+        """Select an advisory availability option in the vulnerabilities filter.
+
+        Args:
+            advisory_available (bool): Select Available if true, or Not available otherwise.
+        """
+        view = self.navigate_to(self, 'All')
+        view.vulnerabilities_table.wait_displayed(timeout=30)
+        view.filter_type_menu.item_select('Advisory')
+        if not view.advisory_filter_select.is_displayed:
+            view.advisory_filter_button.click()
+        option = 'Available' if advisory_available else 'Not available'
+        view.advisory_filter_select.item_select(option)
+        view.browser.plugin.ensure_page_safe()
+        view.vulnerabilities_table.wait_displayed(timeout=30)
+
     def filter_by_os(self, os_versions):
         """
         Filter vulnerabilities by OS version(s) using the "Applies to OS" filter
@@ -460,6 +500,22 @@ class CloudVulnerabilityEntity(BaseEntity):
 
         time.sleep(5)
         return self.browser.save_downloaded_file()
+
+    def sort_by_column(self, column_name):
+        """
+        Sort the vulnerabilities table by clicking on a column header
+
+        Args:
+            column_name (str): Name of the column to sort by (e.g., "Advisory", "Severity", "CVE ID")
+
+        Example:
+            entity.sort_by_column("Advisory")
+            entity.sort_by_column("Severity")
+        """
+        view = self.navigate_to(self, 'All')
+        view.vulnerabilities_table.wait_displayed(timeout=30)
+        view.table_sort.sort_by(column_name)
+        view.vulnerabilities_table.wait_displayed(timeout=30)
 
 
 @navigator.register(CloudVulnerabilityEntity, 'All')
