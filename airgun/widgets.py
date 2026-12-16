@@ -36,6 +36,7 @@ from widgetastic_patternfly4.ouia import (
 from widgetastic_patternfly4.table import BaseExpandableTable, BasePatternflyTable
 from widgetastic_patternfly5 import (
     Button as PF5Button,
+    ChipGroup as PF5ChipGroup,
     Dropdown as PF5Dropdown,
     ExpandableSection as PF5ExpandableSection,
     FormSelect as PF5FormSelect,
@@ -1337,8 +1338,16 @@ class FilteredDropdown(GenericLocatorWidget):
         super().__init__(parent, locator, logger)
 
     def read(self):
-        """Return drop-down selected item value and remove special character using unicode u00d7"""
-        return self.browser.text(self.selected_value).replace('\u00d7', '').strip()
+        """Return drop-down selected item value and remove special character using unicode u00d7
+
+        Return an empty string when nothing is selected or the field is not
+        rendered at all (e.g. a plugin-specific field on a product without the
+        plugin), instead of raising.
+        """
+        try:
+            return self.browser.text(self.selected_value).replace('\u00d7', '').strip()
+        except NoSuchElementException:
+            return ''
 
     def clear(self):
         """Clear currently selected value for drop-down"""
@@ -1383,6 +1392,36 @@ class PF4FilteredDropdown(GenericLocatorWidget):
     def read(self):
         """Return drop-down selected item value"""
         return self.browser.text(self.filter_criteria)
+
+
+class OptionalText(Text):
+    """Text widget that reads as an empty string when the element is not
+    present on the page, instead of raising.
+
+    Presence is checked first — calling ``super().read()`` on a missing element
+    would raise inside widgetastic's read wrapper, which logs an error even
+    when the exception is later caught.
+    """
+
+    def read(self):
+        if not self.is_displayed:
+            return ''
+        return super().read()
+
+
+class OptionalChipGroup(PF5ChipGroup):
+    """ChipGroup that reads as an empty list when no chips are rendered,
+    instead of raising.
+
+    Presence is checked first — calling ``super().read()`` on a missing chip
+    group would raise inside widgetastic's read wrapper, which logs an error
+    even when the exception is later caught.
+    """
+
+    def read(self):
+        if not self.is_displayed:
+            return []
+        return super().read()
 
 
 class CustomParameter(Table):

@@ -53,6 +53,7 @@ from airgun.widgets import (
     ActionsDropdown,
     CheckboxGroup,
     ItemsList,
+    OptionalText,
     Pf4ActionsDropdown,
     Pf5ConfirmationDialog,
     PF5LCESelector,
@@ -1129,7 +1130,9 @@ class EditAnsibleRolesView(View):
 
     addAnsibleRole = PF5DualListSelector('//div[@class = "pf-v5-c-dual-list-selector"]')
     confirm = PF5Button(locator='.//button[@aria-label="submit ansible roles"]')
-    hostAssignedAnsibleRoles = Text('.//span[contains(@class, "dual-list-selector__item-text")]')
+    hostAssignedAnsibleRoles = OptionalText(
+        './/span[contains(@class, "dual-list-selector__item-text")]'
+    )
     selectRoles = PF5Button(locator='.//button[@aria-label="Add selected"]')
     unselectRoles = PF5Button(locator='.//button[@aria-label="Remove selected"]')
     CHOSEN_ITEMS = (

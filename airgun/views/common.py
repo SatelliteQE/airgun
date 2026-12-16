@@ -185,7 +185,13 @@ class SatTab(Tab):
 
     @property
     def is_displayed(self):
-        return 'ng-hide' not in self.parent_browser.classes(self.TAB_LOCATOR)
+        try:
+            return 'ng-hide' not in self.parent_browser.classes(self.TAB_LOCATOR)
+        except NoSuchElementException:
+            # The tab may not be rendered at all (e.g. a plugin was removed
+            # from the product). Treat it as not displayed instead of raising
+            # on every read of the parent view.
+            return False
 
     def read(self):
         """Do not attempt to read hidden tab contents"""
@@ -227,7 +233,13 @@ class SatTabWithDropdown(TabWithDropdown):
 
     @property
     def is_displayed(self):
-        return 'ng-hide' not in self.parent_browser.classes(self.TAB_LOCATOR)
+        try:
+            return 'ng-hide' not in self.parent_browser.classes(self.TAB_LOCATOR)
+        except NoSuchElementException:
+            # The tab may not be rendered at all (e.g. a plugin was removed
+            # from the product). Treat it as not displayed instead of raising
+            # on every read of the parent view.
+            return False
 
     def read(self):
         """Do not attempt to read hidden tab contents"""

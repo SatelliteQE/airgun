@@ -1,8 +1,8 @@
+from widgetastic.utils import ParametrizedLocator
 from widgetastic.widget import ConditionalSwitchableView, Table, Text, TextInput, View
 from widgetastic_patternfly import BreadCrumb
 from widgetastic_patternfly5 import (
     Button as PF5Button,
-    ChipGroup as PF5ChipGroup,
 )
 from widgetastic_patternfly5.ouia import Select as PF5OUIASelect
 
@@ -13,6 +13,7 @@ from airgun.widgets import (
     ConfigGroupMultiSelect,
     FilteredDropdown,
     MultiSelect,
+    OptionalChipGroup,
     PuppetClassesMultiSelect,
     RadioGroup,
 )
@@ -131,13 +132,21 @@ class HostGroupCreateView(BaseLoggedInView):
 
     @View.nested
     class organizations(SatTab):
+        # Satellite builds differ on the tab label spelling: 'Organizations'
+        # (US) on some, 'Organisations' (British) on others. Match either
+        # spelling instead of relying on the auto-derived TAB_NAME.
+        TAB_LOCATOR = ParametrizedLocator(
+            './/ul[contains(@class, "nav-tabs")]/li[./a['
+            'contains(normalize-space(.), "Organizations") or '
+            'contains(normalize-space(.), "Organisations")]]'
+        )
         resources = MultiSelect(id='ms-hostgroup_organization_ids')
 
     @View.nested
     class activation_keys(SatTab):
         TAB_NAME = 'Activation Keys'
         activation_keys = PF5OUIASelect(component_id='ak-select')
-        ak_chip_group = PF5ChipGroup(
+        ak_chip_group = OptionalChipGroup(
             locator='//div[@aria-label="Chip group category" and @data-ouia-component-type="PF5/ChipGroup"]'
         )
 
