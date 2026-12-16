@@ -26,6 +26,30 @@ class CloudVulnerabilityEntity(BaseEntity):
         wait_for(lambda: view.vulnerabilities_table.is_displayed, timeout=30)
         return view.vulnerabilities_table.read()
 
+    def read_cve(self, cve_id):
+        """Read a single CVE row from the vulnerabilities table by searching for it.
+
+        Searching for the exact CVE makes this pagination-proof: the main
+        table may spread CVEs across multiple pages, which a plain read()
+        cannot cover.
+
+        Args:
+            cve_id (str): CVE ID to read (e.g., "CVE-2025-8058")
+
+        Returns:
+            dict: CVE row data (including 'Business risk' and 'Status'),
+                or None if the CVE is not found.
+        """
+        view = self.navigate_to(self, 'All')
+        wait_for(lambda: view.vulnerabilities_table.is_displayed, timeout=30)
+        view.search_bar.fill(cve_id)
+        wait_for(
+            lambda: any(row.get('CVE ID') == cve_id for row in view.vulnerabilities_table.read()),
+            timeout=30,
+        )
+        matches = [row for row in view.vulnerabilities_table.read() if row.get('CVE ID') == cve_id]
+        return matches[0] if matches else None
+
     def _navigate_to_cve_details(self, cve_id):
         """Helper method to navigate to CVE details page"""
         view = self.navigate_to(self, 'All')
