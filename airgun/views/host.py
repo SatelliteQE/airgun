@@ -46,7 +46,7 @@ from airgun.widgets import (
     GenericRemovableWidgetItem,
     Link,
     MultiSelect,
-    Pf4ConfirmationDialog,
+    PF4ConfirmationDialog,
     PF5LCESelector,
     PuppetClassesMultiSelect,
     RadioGroup,
@@ -267,7 +267,7 @@ class HostsView(BaseLoggedInView, SearchableHostsViewMixin):
 
     host_status = "//span[contains(@class, 'host-status')]"
     actions = PF5OUIADropdown(component_id='legacy-ui-kebab')
-    dialog = Pf4ConfirmationDialog()
+    dialog = PF4ConfirmationDialog()
 
     @property
     def is_displayed(self):
