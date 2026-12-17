@@ -5,7 +5,7 @@ from airgun.views.common import BaseLoggedInView, SatTable, SearchableViewMixinP
 from airgun.widgets import (
     CustomParameter,
     FilteredDropdown,
-    Pf5ConfirmationDialog,
+    PF5ConfirmationDialog,
     SatSelect,
 )
 
@@ -22,7 +22,7 @@ class AnsibleVariablesView(BaseLoggedInView, SearchableViewMixinPF4):
             'Actions': Text(".//a[@data-method='delete']"),
         },
     )
-    dialog = Pf5ConfirmationDialog()
+    dialog = PF5ConfirmationDialog()
 
     @property
     def is_displayed(self):
