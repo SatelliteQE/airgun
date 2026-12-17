@@ -187,7 +187,7 @@ class SatTab(Tab):
     def is_displayed(self):
         try:
             return 'ng-hide' not in self.parent_browser.classes(self.TAB_LOCATOR)
-        except NoSuchElementException:
+        except WidgetasticNoSuchElementException:
             # The tab may not be rendered at all (e.g. a plugin was removed
             # from the product). Treat it as not displayed instead of raising
             # on every read of the parent view.
@@ -196,6 +196,10 @@ class SatTab(Tab):
     def read(self):
         """Do not attempt to read hidden tab contents"""
         if not self.is_displayed:
+            self.logger.warning(
+                'Tab %r is not displayed on this Satellite; its section will be absent from reads',
+                getattr(self, 'tab_name', type(self).__name__),
+            )
             do_not_read_this_widget()
         return super().read()
 
@@ -235,7 +239,7 @@ class SatTabWithDropdown(TabWithDropdown):
     def is_displayed(self):
         try:
             return 'ng-hide' not in self.parent_browser.classes(self.TAB_LOCATOR)
-        except NoSuchElementException:
+        except WidgetasticNoSuchElementException:
             # The tab may not be rendered at all (e.g. a plugin was removed
             # from the product). Treat it as not displayed instead of raising
             # on every read of the parent view.
@@ -244,6 +248,10 @@ class SatTabWithDropdown(TabWithDropdown):
     def read(self):
         """Do not attempt to read hidden tab contents"""
         if not self.is_displayed:
+            self.logger.warning(
+                'Tab %r is not displayed on this Satellite; its section will be absent from reads',
+                getattr(self, 'tab_name', type(self).__name__),
+            )
             do_not_read_this_widget()
         return super().read()
 

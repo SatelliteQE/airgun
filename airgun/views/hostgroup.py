@@ -14,6 +14,7 @@ from airgun.widgets import (
     FilteredDropdown,
     MultiSelect,
     OptionalChipGroup,
+    OptionalFilteredDropdown,
     PuppetClassesMultiSelect,
     RadioGroup,
 )
@@ -75,11 +76,11 @@ class HostGroupCreateView(BaseLoggedInView):
         description = TextInput(id='hostgroup_description')
         content_view_environment = FilteredDropdown(id='hostgroup_content_view_environment_id')
         content_source = FilteredDropdown(id='content_source_id')
-        puppet_environment = FilteredDropdown(id='hostgroup_puppet_attributes_environment')
+        puppet_environment = OptionalFilteredDropdown(id='hostgroup_puppet_attributes_environment')
         deploy = FilteredDropdown(id='hostgroup_compute_resource')
-        puppet_master = FilteredDropdown(id='hostgroup_puppet_proxy')
-        puppet_ca = FilteredDropdown(id='hostgroup_puppet_ca_proxy')
-        openscap_capsule = FilteredDropdown(id='hostgroup_openscap_proxy')
+        puppet_master = OptionalFilteredDropdown(id='hostgroup_puppet_proxy')
+        puppet_ca = OptionalFilteredDropdown(id='hostgroup_puppet_ca_proxy')
+        openscap_capsule = OptionalFilteredDropdown(id='hostgroup_openscap_proxy')
 
     @View.nested
     class ansible_roles(SatTab):
