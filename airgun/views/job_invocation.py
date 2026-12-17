@@ -8,7 +8,6 @@ from widgetastic_patternfly5 import (
     ChipGroup as PF5ChipGroup,
     DescriptionList as PF5DescriptionList,
     Radio as PF5Radio,
-    Select as PF5Select,
 )
 from widgetastic_patternfly5.charts.donut_chart import (
     DonutCircle as PF5DonutCircle,
@@ -101,22 +100,19 @@ class JobInvocationCreateView(BaseLoggedInView):
 
         selected_hosts = PF5ChipGroup(locator='//div[@class="selected-chips"]/div')
 
-        # Use PF5Select for package action to support both traditional and containerized Satellite
-        package_action = PF5Select(locator=".//div[contains(@id, 'package-action')]//select")
+        package_action = PF5OUIASelect('action')
         package = TextInput(id='package')
 
-        action = PF5Select(locator=".//div[contains(@id, 'remote-execution-action')]//select")
+        action = PF5OUIASelect('action')
         service = TextInput(id='service')
 
-        # Use PF5Select for module action to support containerized environments
-        module_action = PF5Select(locator=".//div[contains(@id, 'module-action')]//select")
+        module_action = PF5OUIASelect('action')
         module_spec = TextInput(id='module_spec')
         options = TextInput(id='options')
 
         ansible_collections_list = TextInput(id='ansible_collections_list')
         ansible_roles_list = TextInput(id='ansible_roles_list')
-        # Use PF5Select for power action to support containerized environments
-        power_action = PF5Select(locator=".//div[contains(@id, 'power-action')]//select")
+        power_action = PF5OUIASelect('action')
 
         virt_who_hypervisor_type = TextInput(id='virt_who_hypervisor_type')
         virt_who_hypervisor_server = TextInput(id='virt_who_hypervisor_server')
