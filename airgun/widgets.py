@@ -990,7 +990,7 @@ class ActionsDropdown(GenericLocatorWidget):
         return self.items
 
 
-class Pf4ActionsDropdown(ActionsDropdown):
+class PF4ActionsDropdown(ActionsDropdown):
     """PF4 version of actions dropdown with support for items description
 
     Example html representation::
@@ -1722,7 +1722,7 @@ class ConfirmationDialog(Widget):
         do_not_read_this_widget()
 
 
-class Pf4ConfirmationDialog(ConfirmationDialog):
+class PF4ConfirmationDialog(ConfirmationDialog):
     """PF4 confirmation dialog with two buttons and close 'x' button in the
     right corner."""
 
@@ -1732,7 +1732,7 @@ class Pf4ConfirmationDialog(ConfirmationDialog):
     discard_dialog = OUIAButton('app-confirm-modal-ModalBoxCloseButton')
 
 
-class Pf5ConfirmationDialog(ConfirmationDialog):
+class PF5ConfirmationDialog(ConfirmationDialog):
     """PF5 confirmation dialog with two buttons and close 'x' button in the
     right corner."""
 

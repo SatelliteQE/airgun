@@ -46,8 +46,8 @@ from airgun.widgets import (
     ActionsDropdown,
     CheckboxGroup,
     ItemsList,
-    Pf4ActionsDropdown,
-    Pf5ConfirmationDialog,
+    PF4ActionsDropdown,
+    PF5ConfirmationDialog,
     PF5LCESelector,
     SatTableWithoutHeaders,
     SearchInput,
@@ -319,7 +319,7 @@ class NewHostDetailsView(BaseLoggedInView):
 
     edit = PF5OUIAButton('host-edit-button')
     dropdown = PF5Dropdown(locator='.//button[@id="hostdetails-kebab"]/..')
-    schedule_job = Pf4ActionsDropdown(locator='.//div[div/button[@aria-label="Select"]]')
+    schedule_job = PF4ActionsDropdown(locator='.//div[div/button[@aria-label="Select"]]')
     run_job = ActionsDropdown('.//button[@data-ouia-component-id="schedule-a-job-dropdown-toggle"]')
     select = Text(
         './/ul[@class="pf-v5-c-dropdown__menu pf-m-align-right"]/li/a/div[normalize-space(text())="Run Ansible roles"]'
@@ -550,7 +550,7 @@ class NewHostDetailsView(BaseLoggedInView):
                 locator='.//input[contains(@class, "pf-v5-c-text-input-group__text-input")]'
             )
             status_filter = Dropdown(locator='.//div[@aria-label="select Status container"]/div')
-            upgrade = Pf4ActionsDropdown(locator='.//div[div/button[normalize-space(.)="Upgrade"]]')
+            upgrade = PF4ActionsDropdown(locator='.//div[div/button[normalize-space(.)="Upgrade"]]')
             dropdown = PF5Dropdown(locator='.//div[button[@aria-label="bulk_actions"]]')
             no_matching_packages = Text(
                 './/h2[contains(@class, "pf-v5-c-empty-state__title-text")]'
@@ -578,7 +578,7 @@ class NewHostDetailsView(BaseLoggedInView):
             searchbar = SearchInput(locator='.//input[contains(@class, "pf-v5-c-text-input")]')
             type_filter = PF5OUIASelect(component_id='select Type')
             severity_filter = PF5OUIASelect(component_id='select Severity')
-            apply = Pf4ActionsDropdown(locator='.//div[@aria-label="errata_dropdown"]')
+            apply = PF4ActionsDropdown(locator='.//div[@aria-label="errata_dropdown"]')
             dropdown = PF5Dropdown(locator='.//div[button[@aria-label="bulk_actions"]]')
 
             table = PF5OUIAExpandableTable(
@@ -700,7 +700,7 @@ class NewHostDetailsView(BaseLoggedInView):
         enable_traces = PF5OUIAButton('enable-traces-button')
         select_all = Checkbox(locator='.//input[contains(@aria-label, "Select all")]')
         searchbar = SearchInput(locator='.//input[contains(@aria-label, "Select all")]')
-        Pf4ActionsDropdown = PF5Button(
+        PF4ActionsDropdown = PF5Button(
             locator='.//div[contains(@aria-label, "bulk_actions_dropdown")]'
         )
         traces_table = PatternflyTable(
@@ -1222,12 +1222,12 @@ class EditAnsibleRolesView(View):
         return len(self.assigned_role_names())
 
 
-class ModuleStreamDialog(Pf5ConfirmationDialog):
+class ModuleStreamDialog(PF5ConfirmationDialog):
     confirm_dialog = PF5Button(locator='.//button[@aria-label="confirm-module-action"]')
     cancel_dialog = PF5Button(locator='.//button[@aria-label="cancel-module-action"]')
 
 
-class RecurringJobDialog(Pf5ConfirmationDialog):
+class RecurringJobDialog(PF5ConfirmationDialog):
     confirm_dialog = PF5Button(locator='.//button[@data-ouia-component-id="btn-modal-confirm"]')
     cancel_dialog = PF5Button(locator='.//button[@data-ouia-component-id="btn-modal-cancel"]')
 

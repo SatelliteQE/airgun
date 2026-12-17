@@ -29,12 +29,12 @@ from airgun.widgets import (
     FilteredDropdown,
     ItemsList,
     MultiSelect,
-    Pf5ConfirmationDialog,
+    PF5ConfirmationDialog,
     SatTable,
 )
 
 
-class DeleteCapsuleConfirmationDialog(Pf5ConfirmationDialog):
+class DeleteCapsuleConfirmationDialog(PF5ConfirmationDialog):
     confirm_dialog = OUIAButton('btn-modal-confirm')
     cancel_dialog = OUIAButton('btn-modal-cancel')
 

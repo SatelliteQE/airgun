@@ -4,10 +4,10 @@ from widgetastic_patternfly5.ouia import PatternflyTable as PF5OUIATable
 
 from airgun.views.common import BaseLoggedInView, SearchableViewMixinPF4
 from airgun.views.host_new import MenuToggleButtonMenu
-from airgun.widgets import Pf5ConfirmationDialog
+from airgun.widgets import PF5ConfirmationDialog
 
 
-class DeleteHardwareModelDialog(Pf5ConfirmationDialog):
+class DeleteHardwareModelDialog(PF5ConfirmationDialog):
     confirm_dialog = Text(".//button[contains(normalize-space(.),'Delete')]")
     cancel_dialog = Text(".//button[normalize-space(.)='Cancel']")
 

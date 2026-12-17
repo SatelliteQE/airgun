@@ -4,7 +4,7 @@ from playwright.sync_api import Error, sync_playwright
 import pytest
 
 from airgun.browser import AirgunBrowser
-from airgun.widgets import Pf5ConfirmationDialog
+from airgun.widgets import PF5ConfirmationDialog
 
 
 @pytest.fixture
@@ -74,7 +74,7 @@ def test_dialog_policy_is_cleared_after_trigger_failure(browser_page):
 @pytest.mark.parametrize('cancel', [False, True])
 def test_dom_confirmation_uses_same_decision(browser_page, monkeypatch, cancel):
     browser, _page = browser_page
-    modal = Mock(spec=Pf5ConfirmationDialog)
+    modal = Mock(spec=PF5ConfirmationDialog)
     monkeypatch.setattr(browser, 'get_alert', lambda squash=False: modal)
     with browser.handle_alert_on(cancel=cancel, check_present=True):
         pass

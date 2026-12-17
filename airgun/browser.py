@@ -17,8 +17,8 @@ from widgetastic.xpath import normalize_space
 from airgun import settings
 from airgun.widgets import (
     ConfirmationDialog,
-    Pf4ConfirmationDialog,
-    Pf5ConfirmationDialog,
+    PF4ConfirmationDialog,
+    PF5ConfirmationDialog,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -463,9 +463,9 @@ class AirgunBrowser(Browser):
         pf5_modal_locator = "//div[@data-ouia-component-type='PF5/ModalContent']"
         modal_locator = "//div[@class='modal-content']"
         modal_map = {
-            pf4_modal_locator: Pf4ConfirmationDialog,
+            pf4_modal_locator: PF4ConfirmationDialog,
             modal_locator: ConfirmationDialog,
-            pf5_modal_locator: Pf5ConfirmationDialog,
+            pf5_modal_locator: PF5ConfirmationDialog,
         }
 
         self._raise_dialog_error()
@@ -551,7 +551,7 @@ class AirgunBrowser(Browser):
                 raise NoAlertPresentException('No alert present')
             return None
 
-        if isinstance(popup, Pf4ConfirmationDialog | ConfirmationDialog | Pf5ConfirmationDialog):
+        if isinstance(popup, PF4ConfirmationDialog | ConfirmationDialog | PF5ConfirmationDialog):
             if cancel:
                 self.logger.info('  dismissing')
                 popup.cancel()

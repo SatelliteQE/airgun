@@ -8,7 +8,7 @@ from widgetastic_patternfly5 import (
 )
 
 from airgun.views.common import BaseLoggedInView, SearchableViewMixin
-from airgun.widgets import ActionsDropdown, Pf5ConfirmationDialog
+from airgun.widgets import ActionsDropdown, PF5ConfirmationDialog
 
 
 class AnsibleRolesView(BaseLoggedInView, SearchableViewMixin):
@@ -26,7 +26,7 @@ class AnsibleRolesView(BaseLoggedInView, SearchableViewMixin):
         },
     )
     pagination = PF5Pagination()
-    dialog = Pf5ConfirmationDialog()
+    dialog = PF5ConfirmationDialog()
 
     @property
     def is_displayed(self):

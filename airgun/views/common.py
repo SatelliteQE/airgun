@@ -31,7 +31,7 @@ from airgun.widgets import (
     ItemsList,
     LCESelector,
     PF4Search,
-    Pf5ConfirmationDialog as ConfirmationDialog,
+    PF5ConfirmationDialog as ConfirmationDialog,
     PF5LCECheckSelector,
     PF5LCESelector,
     PF5NavSearch,
