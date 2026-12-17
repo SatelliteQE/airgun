@@ -1,8 +1,12 @@
-from selenium.common.exceptions import NoSuchElementException
 from wait_for import wait_for
+from widgetastic.exceptions import NoSuchElementException
 from widgetastic.widget import Table, Text, View
-from widgetastic_patternfly import BreadCrumb, Button
-from widgetastic_patternfly5 import Button as PF5Button, Pagination as PF5Pagination
+from widgetastic_patternfly5 import (
+    BreadCrumb,
+    Button,
+    Button as PF5Button,
+    Pagination as PF5Pagination,
+)
 
 from airgun.views.common import BaseLoggedInView, SearchableViewMixinPF4
 from airgun.widgets import (
@@ -15,25 +19,25 @@ from airgun.widgets import (
 
 CARD_TITLE = ".//div[contains(@class, 'pf-v5-c-card__title')]"
 TASKS_PAGINATION_LOCATOR = (
-    "//div[contains(@class, 'pf-v5-c-pagination') and contains(@class, 'pf-m-bottom')"
+    ".//div[contains(@class, 'pf-v5-c-pagination') and contains(@class, 'pf-m-bottom')"
     " and contains(@class, 'tfm-pagination')]"
 )
 
 
 class TaskReadOnlyEntry(ReadOnlyEntry):
-    BASE_LOCATOR = "//small[normalize-space(.)='{}']/parent::div/following-sibling::div"
+    BASE_LOCATOR = ".//small[normalize-space(.)='{}']/parent::div/following-sibling::div"
 
     def read(self):
         return super().read().lower()
 
 
 class TaskReadOnlyEntryError(ReadOnlyEntry):
-    BASE_LOCATOR = "//span[contains(., '{}')]//parent::div/following-sibling::pre"
+    BASE_LOCATOR = ".//span[contains(., '{}')]//parent::div/following-sibling::pre"
 
 
 class TasksView(BaseLoggedInView, SearchableViewMixinPF4):
-    title = Text("//h1[normalize-space(.)='Tasks']")
-    focus = ActionsDropdown("//div[./button[@id='tasks-dashboard-time-period-dropdown']]")
+    title = Text(".//h1[normalize-space(.)='Tasks']")
+    focus = ActionsDropdown(".//div[./button[@id='tasks-dashboard-time-period-dropdown']]")
     table = SatTable(
         ".//table[@data-ouia-component-id='table']",
         column_widgets={
@@ -45,7 +49,7 @@ class TasksView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
     @View.nested
     class RunningChart(View):
@@ -83,9 +87,8 @@ class TaskDetailsView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Tasks'
             and len(self.breadcrumb.locations) == self.BREADCRUMB_LENGTH
         )
@@ -99,10 +102,11 @@ class TaskDetailsView(BaseLoggedInView):
         start_at = TaskReadOnlyEntry(name='Start at')
         started_at = TaskReadOnlyEntry(name='Started at')
         ended_at = TaskReadOnlyEntry(name='Ended at')
-        state = Text("//p[@data-ouia-component-id='task-info-running-state-summary']")
-        progressbar = ProgressBar(locator='//div[contains(@class,"pf-v5-c-progress__bar")]')
+        start_before = TaskReadOnlyEntry(name='Start before')
+        state = Text(".//p[@data-ouia-component-id='task-info-running-state-summary']")
+        progressbar = ProgressBar(locator='.//div[contains(@class,"pf-v5-c-progress__bar")]')
         output = ReadOnlyEntry(
-            locator="//strong[normalize-space(.)='Output']/parent::div/following-sibling::div"
+            locator=".//strong[normalize-space(.)='Output']/parent::div/following-sibling::div"
         )
         errors = TaskReadOnlyEntryError(name='Errors')
         dynflow_console = PF5Button('Dynflow console')

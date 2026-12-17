@@ -1,9 +1,6 @@
-import time
-
 from navmazing import NavigateToSibling
-from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
 from wait_for import wait_for
-from widgetastic.exceptions import RowNotFound
+from widgetastic.exceptions import NoSuchElementException, RowNotFound
 
 from airgun.entities.all_hosts import AllHostsEntity
 from airgun.entities.host import HostEntity
@@ -38,14 +35,20 @@ def navigate_to_edit_view(func):
         view = self.navigate_to(self, 'NewDetails', entity_name=entity_name, role=role_name)
         view.wait_displayed()
         self.browser.plugin.ensure_page_safe()
-        view.overview.details.edit.click()
-        self.browser.switch_to_window(self.browser.window_handles[1])
+        with self.browser.page.context.expect_page() as new_page_info:
+            view.overview.details.edit.click()
+        new_page = new_page_info.value
+        new_page.wait_for_load_state('domcontentloaded')
+        old_page = self.browser.page
+        self.browser.page = new_page
+        self.browser.active_context = new_page
         host_group_view = HostGroupEditView(self.browser)
         host_group_view.wait_displayed()
         func(self, entity_name, role_name)
         host_group_view.submit.click()
-        self.browser.switch_to_window(self.browser.window_handles[0])
-        self.browser.close_window(self.browser.window_handles[1])
+        self.browser.page = old_page
+        self.browser.active_context = old_page
+        new_page.close()
 
     return _decorator
 
@@ -94,8 +97,9 @@ class NewHostEntity(HostEntity):
         view.wait_displayed()
         self.browser.plugin.ensure_page_safe()
         view.search(entity_name)
-        view.get_row_kebab(0).item_select('Delete')
-        self.browser.handle_alert()
+        row = view.table.row(name=entity_name)
+        with self.browser.handle_alert_on(cancel=cancel):
+            view.get_row_kebab(row=row).item_select('Delete')
         self.browser.refresh()
 
     def run_bootc_job(self, entity_name, job_name, job_options=None):
@@ -276,8 +280,7 @@ class NewHostEntity(HostEntity):
                     self.browser.plugin.ensure_page_safe()
                     if view.host_collection_table.row_count == 0:
                         raise ValueError(f'{host_col} not found in host collections!')
-                    time.sleep(3)
-                    # Select the host collection via checkbox in the table
+                    self.browser.plugin.ensure_page_safe()
                     view.host_collection_table[0][0].widget.click()
             else:
                 view.searchbar.fill('name = ' + host_collection_name, enter_timeout=2)
@@ -285,8 +288,7 @@ class NewHostEntity(HostEntity):
                 self.browser.plugin.ensure_page_safe()
                 if view.host_collection_table.row_count == 0:
                     raise ValueError(f'{host_collection_name} not found in host collections!')
-                time.sleep(3)
-                # Select the host collection via checkbox in the table
+                self.browser.plugin.ensure_page_safe()
                 view.host_collection_table[0][0].widget.click()
         else:
             view.select_all.click()
@@ -341,8 +343,7 @@ class NewHostEntity(HostEntity):
                     self.browser.plugin.ensure_page_safe()
                     if not view.host_collection_table.is_displayed:
                         raise ValueError(f"{host_col} not assigned to host, thus can't remove it!")
-                    time.sleep(3)
-                    # Select the host collection via checkbox in the table
+                    self.browser.plugin.ensure_page_safe()
                     view.host_collection_table[0][0].widget.click()
             else:
                 view.searchbar.fill('name = ' + host_collection_name, enter_timeout=2)
@@ -352,8 +353,7 @@ class NewHostEntity(HostEntity):
                     raise ValueError(
                         f"{host_collection_name} not assigned to host, thus can't remove it!"
                     )
-                time.sleep(3)
-                # Select the host collection via checkbox in the table
+                self.browser.plugin.ensure_page_safe()
                 view.host_collection_table[0][0].widget.click()
         else:
             view.select_all.click()
@@ -633,7 +633,7 @@ class NewHostEntity(HostEntity):
         view.content.module_streams.select()
         view.content.module_streams.searchbar.fill(search)
         # wait for filter to apply
-        self.browser.wait_for_element(locator='//h4[text()="Loading"]', exception=False)
+        self.browser.wait_for_element(locator='.//h4[text()="Loading"]', exception=False)
         view.content.module_streams.table.wait_displayed()
         return view.content.module_streams.table.read()
 
@@ -657,7 +657,6 @@ class NewHostEntity(HostEntity):
         view.wait_displayed()
         view.content.repository_sets.searchbar.fill(search)
         self.browser.plugin.ensure_page_safe()
-        time.sleep(3)
         return view.content.repository_sets.table.read()
 
     def override_repo_sets(self, entity_name, repo_set, action):
@@ -824,13 +823,13 @@ class NewHostEntity(HostEntity):
 
         networking_interface_dict = {}
         tmp = {
-            'fqdn': [i.text for i in next(iter(dict_val_gen('FQDN')))],
-            'ipv4': [i.text for i in next(iter(dict_val_gen('IPv4')))],
-            'ipv6': [i.text for i in next(iter(dict_val_gen('IPv6')))],
-            'mac': [i.text for i in next(iter(dict_val_gen('MAC')))],
+            'fqdn': [self.browser.text(i) for i in next(iter(dict_val_gen('FQDN')))],
+            'ipv4': [self.browser.text(i) for i in next(iter(dict_val_gen('IPv4')))],
+            'ipv6': [self.browser.text(i) for i in next(iter(dict_val_gen('IPv6')))],
+            'mac': [self.browser.text(i) for i in next(iter(dict_val_gen('MAC')))],
             # TODO: After RFE BZ2183086 is resolved, uncomment line below
-            # 'subnet': [i.text for i in list(dict_val_gen('Subnet'))[0]],
-            'mtu': [i.text for i in next(iter(dict_val_gen('MTU')))],
+            # 'subnet': [self.browser.text(i) for i in list(dict_val_gen('Subnet'))[0]],
+            'mtu': [self.browser.text(i) for i in next(iter(dict_val_gen('MTU')))],
         }
 
         for i, dev in enumerate(net_devices):
@@ -1368,7 +1367,7 @@ class ShowNewHostDetails(NavigateStep):
             open_host,
             timeout=30,
             delay=1,
-            handle_exception=(NoSuchElementException, RowNotFound, StaleElementReferenceException),
+            handle_exception=(NoSuchElementException, RowNotFound),
         )
 
 

@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.webhook import (
     DeleteWebhookConfirmationView,
     WebhookCreateView,
@@ -69,17 +68,13 @@ class WebhookEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(WebhookEntity, 'All')
 class ShowAllWebhooks(NavigateStep):
     """Navigate to All Webhooks screen."""
 
     VIEW = WebhooksView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'Webhook', 'Webhooks')
-
 
 @navigator.register(WebhookEntity, 'New')
 class AddNewWebhook(NavigateStep):
@@ -91,7 +86,6 @@ class AddNewWebhook(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(WebhookEntity, 'Edit')
 class EditWebhook(NavigateStep):
@@ -110,7 +104,6 @@ class EditWebhook(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(WebhookEntity, 'Delete')
 class DeleteWebhook(NavigateStep):

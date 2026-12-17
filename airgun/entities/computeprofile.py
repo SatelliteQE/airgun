@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.computeprofile import (
     ComputeProfileCreateView,
     ComputeProfileDetailView,
@@ -51,17 +50,13 @@ class ComputeProfileEntity(BaseEntity):
         view = self.navigate_to(self, 'List', entity_name=entity_name)
         return view.table.read()
 
-
 @navigator.register(ComputeProfileEntity, 'All')
 class ShowAllComputeProfiles(NavigateStep):
     """Navigate to All Compute Profiles page"""
 
     VIEW = ComputeProfilesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'Compute Profiles')
-
 
 @navigator.register(ComputeProfileEntity, 'New')
 class AddNewComputeProfile(NavigateStep):
@@ -73,7 +68,6 @@ class AddNewComputeProfile(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(ComputeProfileEntity, 'Rename')
 class RenameComputeProfile(NavigateStep):
@@ -95,7 +89,6 @@ class RenameComputeProfile(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Actions'].widget.fill('Rename')
-
 
 @navigator.register(ComputeProfileEntity, 'List')
 class ListComputeResources(NavigateStep):

@@ -1,8 +1,7 @@
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.discoveredhosts import (
     DiscoveredHostDetailsView,
     DiscoveredHostEditProvisioningView,
@@ -130,17 +129,13 @@ class DiscoveredHostsEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(DiscoveredHostsEntity, 'All')
 class ShowAllDiscoveredHosts(NavigateStep):
     """Navigate to All Discovered hosts screen."""
 
     VIEW = DiscoveredHostsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Discovered Hosts')
-
 
 @navigator.register(DiscoveredHostsEntity, 'Details')
 class ShowDiscoveredHostDetailsView(NavigateStep):
@@ -155,7 +150,6 @@ class ShowDiscoveredHostDetailsView(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(f'name = {entity_name}')
         self.parent.table.row_by_cell_or_widget_value('Name', entity_name)['Name'].widget.click()
-
 
 @navigator.register(DiscoveredHostsEntity, 'Select Action')
 class DiscoveredHostsSelectAction(NavigateStep):
@@ -192,7 +186,6 @@ class DiscoveredHostsSelectAction(NavigateStep):
         for entity_name in entities_list:
             self.parent.table.row_by_cell_or_widget_value('Name', entity_name)[0].widget.click()
         self.parent.actions.fill(action_name)
-
 
 @navigator.register(DiscoveredHostsEntity, 'Provision')
 class DiscoveredHostProvisionActionNavigation(NavigateStep):

@@ -1,8 +1,7 @@
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.modulestream import ModuleStreamsDetailsView, ModuleStreamView
 
 
@@ -30,17 +29,13 @@ class ModuleStreamEntity(BaseEntity):
         )
         return view.read(widget_names=widget_names)
 
-
 @navigator.register(ModuleStreamEntity, 'All')
 class ShowAllModuleStreams(NavigateStep):
     """navigate to Module Streams Page"""
 
     VIEW = ModuleStreamView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Content Types', 'Module Streams')
-
 
 @navigator.register(ModuleStreamEntity, 'Details')
 class ShowModuleStreamsDetails(NavigateStep):

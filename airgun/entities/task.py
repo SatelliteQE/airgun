@@ -1,8 +1,5 @@
-import time
-
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.task import TaskDetailsView, TasksView
 
 
@@ -24,7 +21,7 @@ class TaskEntity(BaseEntity):
     def read(self, entity_name, widget_names=None):
         """Read specific task values from details page"""
         view = self.navigate_to(self, 'Details', entity_name=entity_name)
-        time.sleep(3)
+        self.browser.plugin.ensure_page_safe()
         return view.read(widget_names=widget_names)
 
     def set_chart_filter(self, chart_name, index=None):
@@ -46,20 +43,16 @@ class TaskEntity(BaseEntity):
         view = self.navigate_to(self, 'All')
         return view.pagination.total_items
 
-
 @navigator.register(TaskEntity, 'All')
 class ShowAllTasks(NavigateStep):
     """Navigate to All Tasks page"""
 
     VIEW = TasksView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         product = (
             'Foreman' if self.view.product.is_displayed else 'Satellite'
         )  # make it work on nightly
         self.view.menu.select('Monitor', f'{product} Tasks', 'Tasks')
-
 
 @navigator.register(TaskEntity, 'Details')
 class TaskDetails(NavigateStep):

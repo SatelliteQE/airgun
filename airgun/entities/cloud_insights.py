@@ -1,5 +1,3 @@
-import time
-
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
@@ -75,7 +73,8 @@ class RecommendationsTabEntity(BaseEntity):
         wait_for(lambda: view.clear_button.is_displayed, handle_exception=True, timeout=20)
         view.clear_button.click()
         view.search_field.fill(value)
-        time.sleep(5)
+        self.browser.plugin.ensure_page_safe(timeout=10)
+        wait_for(lambda: view.table.is_displayed, timeout=20, handle_exception=True)
         return view.table.read()
 
     def remediate_affected_system(self, recommendation_name, hostname):
@@ -89,7 +88,7 @@ class RecommendationsTabEntity(BaseEntity):
         # Filter by hostname and apply recommendation
         view.search_field.fill(hostname)
         wait_for(lambda: view.table.row(name=hostname), handle_exception=True, timeout=20)
-        time.sleep(15)
+        self.browser.plugin.ensure_page_safe(timeout=15)
         view.table[0][0].widget.click()
         view.remediate.click()
         self.browser.plugin.ensure_page_safe(timeout=30)
@@ -108,7 +107,7 @@ class RecommendationsTabEntity(BaseEntity):
         # Use navigator to open the Affected Systems details view
         view = self.navigate_to(self, 'Affected Systems', recommendation_name=recommendation_name)
         wait_for(view.table.row, handle_exception=True, timeout=20)
-        time.sleep(5)
+        self.browser.plugin.ensure_page_safe(timeout=10)
         view.bulk_select.select_all()
         view.remediate.click()
         self.browser.plugin.ensure_page_safe(timeout=30)
@@ -140,7 +139,6 @@ class RecommendationsTabEntity(BaseEntity):
             view.menu_filter.fill(filter_value)
         self.browser.plugin.ensure_page_safe(timeout=10)
         wait_for(lambda: view.table.is_displayed, timeout=30, handle_exception=True)
-        time.sleep(5)
         return view.table.read()
 
     def read(self, widget_names=None):
@@ -170,7 +168,7 @@ class RecommendationsTabEntity(BaseEntity):
                 raise ValueError('Hostname is required when system=True')
             view.search_field.fill(hostname)
             wait_for(lambda: view.table.row(name=hostname), handle_exception=True, timeout=20)
-            time.sleep(15)
+            self.browser.plugin.ensure_page_safe(timeout=15)
             kebab = view.table[0][5].widget
             kebab.item_select('Disable recommendation for system')
         else:
@@ -290,11 +288,11 @@ class NavigateToAffectedSystems(NavigateStep):
     def step(self, *args, **kwargs):
         recommendation_name = kwargs.get('recommendation_name')
         # Filter by recommendation name and open its expanded content
-        time.sleep(5)
+        self.view.browser.plugin.ensure_page_safe(timeout=10)
         self.parent.clear_button.click()
         self.parent.search_field.fill(recommendation_name)
-        time.sleep(5)
-        row, _ = wait_for(lambda: self.parent.table.row(name=recommendation_name), timeout=5)
+        self.view.browser.plugin.ensure_page_safe(timeout=10)
+        row, _ = wait_for(lambda: self.parent.table.row(name=recommendation_name), timeout=20)
         row.expand()
         row.content.affected_systems_url.click()
 

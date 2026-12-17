@@ -2,9 +2,9 @@
 
 from cached_property import cached_property
 import navmazing
-from selenium.common.exceptions import NoSuchElementException
 from wait_for import wait_for
-from widgetastic_patternfly4.navigation import NavSelectionNotFound
+from widgetastic.exceptions import NoSuchElementException
+from widgetastic_patternfly5 import NavSelectionNotFound
 
 NAV_EXCEPTIONS = NavSelectionNotFound
 
@@ -58,10 +58,11 @@ class NavigateStep(navmazing.NavigateStep):
     def am_i_here(self, *args, **kwargs):
         """Describes if the navigation is already at the requested destination.
 
-        By default, airgun relies on view's ``is_displayed`` property to
-        determine whether navigation succeeded. If positional argument
-        ``entity_name`` was passed and view has ``BreadCrumb`` widget, it will
-        also ensure second location in breadcrumb is provided entity name.
+        By default, airgun relies on the view's ``is_displayed`` property to
+        determine whether navigation succeeded. Entity names are intentionally
+        not compared with breadcrumb text because Satellite often renders a
+        display label (for example, a domain's DNS name) instead of the value
+        used by the entity lookup.
 
         This method may be overridden on specific entity's NavigateStep level
         for more complex logic if needed.
@@ -69,13 +70,7 @@ class NavigateStep(navmazing.NavigateStep):
         :return: whether navigator is at requested destination or not.
         :rtype: bool
         """
-        entity_name = kwargs.get('entity_name')
         try:
-            if entity_name and hasattr(self.view, 'breadcrumb'):
-                return self.view.is_displayed and self.view.breadcrumb.locations[1] in (
-                    entity_name,
-                    f'Edit {entity_name}',
-                )
             return self.view.is_displayed
         except (AttributeError, NoSuchElementException):
             return False
@@ -149,7 +144,7 @@ class NavigateStepWithWait(NavigateStep):
             # Return view if successful, otherwise go on to the next try
             if here:
                 self.resetter(*args, **kwargs)
-                self.post_navigate(*args, **kwargs)
+                self.post_navigate(_tries, *args, **kwargs)
                 view = self.view if self.VIEW is not None else None
                 return view
         # Ran out of tries: raise an exception.

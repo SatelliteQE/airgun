@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.virtwho_configure import (
     VirtwhoConfigureCreateView,
     VirtwhoConfigureDetailsView,
@@ -96,17 +95,13 @@ class VirtwhoConfigureEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(VirtwhoConfigureEntity, 'All')
 class ShowAllVirtwhoConfigures(NavigateStep):
     """Navigate to All Activation Keys page"""
 
     VIEW = VirtwhoConfiguresView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'Virt-who Configurations')
-
 
 @navigator.register(VirtwhoConfigureEntity, 'New')
 class AddNewVirtwhoConfigure(NavigateStep):
@@ -118,7 +113,6 @@ class AddNewVirtwhoConfigure(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(VirtwhoConfigureEntity, 'Edit')
 class EditExistingVirtwhoConfigure(NavigateStep):
@@ -137,7 +131,6 @@ class EditExistingVirtwhoConfigure(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Actions'].widget.fill('Edit')
-
 
 @navigator.register(VirtwhoConfigureEntity, 'Details')
 class DetailsVirtwhoConfigure(NavigateStep):

@@ -7,8 +7,7 @@ from widgetastic.widget import (
     TextInput,
     View,
 )
-from widgetastic_patternfly import BreadCrumb, Button
-from widgetastic_patternfly5 import Tab as PF5Tab
+from widgetastic_patternfly5 import BreadCrumb, Button, Tab as PF5Tab
 from widgetastic_patternfly5.ouia import Button as PF5OUIAButton
 
 from airgun.exceptions import ReadOnlyWidgetError
@@ -51,7 +50,7 @@ class SatSubscriptionsViewTable(SatTable):
     @property
     def is_displayed(self):
         """Check if the table element exists on the page."""
-        return self.browser.wait_for_element(self.locator, exception=False) is not None
+        return self.locator.is_displayed
 
     def wait_displayed(self, timeout=10):
         """Explicitly wait for the table to be displayed."""
@@ -91,7 +90,7 @@ class ProductContentItemsList(GenericLocatorWidget):
         result = wait_for(lambda: self.has_items, timeout=5, silent_failure=True)
         if not result:
             return []
-        return [elem.text for elem in self.browser.elements(self.ITEMS)]
+        return [self.browser.text(elem) for elem in self.browser.elements(self.ITEMS)]
 
     def fill(self, value):
         raise ReadOnlyWidgetError('Widget is read only, fill is prohibited')
@@ -109,7 +108,7 @@ class SubscriptionListView(BaseLoggedInView, SearchableViewMixinPF4):
     """List of all subscriptions."""
 
     table = SatSubscriptionsViewTable(
-        locator='//table[@data-ouia-component-id="subscriptions-table"]',
+        locator='.//table[@data-ouia-component-id="subscriptions-table"]',
         column_widgets={
             'Select all rows': Checkbox(locator=".//input[@type='checkbox']"),
             'Name': Text('./a'),
@@ -121,15 +120,15 @@ class SubscriptionListView(BaseLoggedInView, SearchableViewMixinPF4):
         './/button[@aria-label="Actions" and contains(@class,"pf-v5-c-menu-toggle")]'
     )
     manage_manifest_item = GenericLocatorWidget(
-        '//li[@data-ouia-component-id="manage-manifest-dropdown-item"]//button'
+        './/li[@data-ouia-component-id="manage-manifest-dropdown-item"]//button'
     )
     delete_item = GenericLocatorWidget(
-        '//li[@data-ouia-component-id="delete-dropdown-item"]//button[not(@disabled)]'
+        './/li[@data-ouia-component-id="delete-dropdown-item"]//button[not(@disabled)]'
     )
     import_manifest_button = PF5OUIAButton('empty-state-action-button')
 
     manage_columns_button = GenericLocatorWidget('.//button[@id="btn-select-columns"]')
-    progressbar = ProgressBar('//div[contains(@class,"progress-bar-striped")]')
+    progressbar = ProgressBar('.//div[contains(@class,"progress-bar-striped")]')
     confirm_deletion = DeleteSubscriptionConfirmationDialog()
     blank_page = Text("//div[contains(@class, 'pf-v5-c-empty-state')]")
     displayed_table_headers = '//table[@data-ouia-component-id="subscriptions-table"]//thead/tr/th'
@@ -170,15 +169,17 @@ class SubscriptionListView(BaseLoggedInView, SearchableViewMixinPF4):
     @property
     def displayed_table_header_names(self):
         """Return names of visible headers, bypassing Table's cached headers."""
-        return [
-            header.text.strip()
-            for header in self.browser.elements(self.displayed_table_headers)
-            if header.is_displayed() and header.text.strip()
-        ]
+        names = []
+        for header in self.browser.elements(self.displayed_table_headers):
+            if header.is_visible():
+                name = header.inner_text().strip()
+                if name:
+                    names.append(name)
+        return names
 
 
 class ManageManifestView(BaseLoggedInView, PF5ModalViewMixin):
-    ROOT = '//div[@id="manageManifestModal"]'
+    ROOT = './/div[@id="manageManifestModal"]'
     close_button = PF5OUIAButton('manage-manifest-close-button')
 
     @View.nested
@@ -205,7 +206,7 @@ class ManageManifestView(BaseLoggedInView, PF5ModalViewMixin):
 
 
 class DeleteManifestConfirmationView(BaseLoggedInView, PF5ModalViewMixin):
-    ROOT = '//div[@id="deleteManifestModal"]'
+    ROOT = './/div[@id="deleteManifestModal"]'
     message = Text('.//div[contains(@class, "pf-v5-c-modal-box__body")]')
     delete_button = PF5OUIAButton('delete-manifest-confirm-button')
     cancel_button = PF5OUIAButton('delete-manifest-cancel-button')

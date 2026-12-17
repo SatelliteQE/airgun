@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.common import BaseLoggedInView
 from airgun.views.location import LocationCreateView, LocationsEditView, LocationsView
 
@@ -49,17 +48,13 @@ class LocationEntity(BaseEntity):
         """Select necessary location from context menu on the top of the page"""
         self.navigate_to(self, 'Context', loc_name=loc_name)
 
-
 @navigator.register(LocationEntity, 'All')
 class ShowAllLocations(NavigateStep):
     """Navigate to All Locations page"""
 
     VIEW = LocationsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'Locations')
-
 
 @navigator.register(LocationEntity, 'New')
 class AddNewLocation(NavigateStep):
@@ -71,7 +66,6 @@ class AddNewLocation(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.browser.click(self.parent.new)
-
 
 @navigator.register(LocationEntity, 'Edit')
 class EditLocation(NavigateStep):
@@ -90,7 +84,6 @@ class EditLocation(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(LocationEntity, 'Context')
 class SelectLocationContext(NavigateStep):

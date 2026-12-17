@@ -1,17 +1,18 @@
 from wait_for import wait_for
 from widgetastic.utils import ParametrizedLocator
 from widgetastic.widget import Checkbox, ParametrizedView, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb, Tab
 from widgetastic_patternfly5 import (
     Alert as PF5Alert,
-    Button as PF5Button,
-    Modal as PF5Modal,
+    BreadCrumb,
     Radio as PF5Radio,
+    Tab,
 )
 from widgetastic_patternfly5.ouia import (
+    Button as PF5Button,
     Button as PF5OUIAButton,
     Dropdown as PF5OUIADropdown,
     ExpandableTable as PF5OUIAExpandableTable,
+    Modal as PF5Modal,
     Modal as PF5OUIAModal,
     PatternflyTable as PF5OUIAPatternflyTable,
     Select as PF5OUIASelect,
@@ -102,11 +103,11 @@ class ContentViewCreateView(BaseLoggedInView):
     submit = PF5OUIAButton(component_id='create-content-view-form-submit')
     cancel = PF5OUIAButton(component_id='create-content-view-form-cancel')
 
-    component_tile = Text('//div[contains(@id, "component")]')
+    component_tile = Text('.//div[contains(@id, "component")]')
     solve_dependencies = Checkbox(id='dependencies')
     import_only = Checkbox(id='importOnly')
-    composite_tile = Text('//div[contains(@id, "composite")]')
-    rolling_tile = Text('//div[contains(@id, "rolling")]')
+    composite_tile = Text('.//div[contains(@id, "composite")]')
+    rolling_tile = Text('.//div[contains(@id, "rolling")]')
     auto_publish = Checkbox(id='autoPublish')
 
     @property
@@ -134,13 +135,12 @@ class ContentViewEditView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
-        return breadcrumb_loaded and self.breadcrumb.locations[0] == 'Content views'
+        return self.breadcrumb.is_displayed and self.breadcrumb.locations[0] == 'Content views'
 
     @View.nested
     class details(Tab):
         TAB_LOCATOR = ParametrizedLocator(
-            '//button[@data-ouia-component-id="routed-tabs-tab-details"]'
+            './/button[@data-ouia-component-id="routed-tabs-tab-details"]'
         )
         name = EditableEntry(name='Name')
         label = ReadOnlyEntry(name='Label')
@@ -153,7 +153,7 @@ class ContentViewEditView(BaseLoggedInView):
     @View.nested
     class versions(Tab):
         TAB_LOCATOR = ParametrizedLocator(
-            '//button[@data-ouia-component-id="routed-tabs-tab-versions"]'
+            './/button[@data-ouia-component-id="routed-tabs-tab-versions"]'
         )
         searchbox = PF4Search()
         table = PF5OUIAPatternflyTable(
@@ -186,7 +186,7 @@ class ContentViewEditView(BaseLoggedInView):
     @View.nested
     class content_views(Tab):
         TAB_LOCATOR = ParametrizedLocator(
-            '//button[@data-ouia-component-id="routed-tabs-tab-contentviews"]'
+            './/button[@data-ouia-component-id="routed-tabs-tab-contentviews"]'
         )
 
         resources = View.nested(ContentViewAddResourcesView)
@@ -194,14 +194,14 @@ class ContentViewEditView(BaseLoggedInView):
     @View.nested
     class repositories(Tab):
         TAB_LOCATOR = ParametrizedLocator(
-            '//button[@data-ouia-component-id="routed-tabs-tab-repositories"]'
+            './/button[@data-ouia-component-id="routed-tabs-tab-repositories"]'
         )
         resources = View.nested(NewAddRemoveResourcesView)
 
     @View.nested
     class filters(Tab):
         TAB_LOCATOR = ParametrizedLocator(
-            '//button[@data-ouia-component-id="routed-tabs-tab-filters"]'
+            './/button[@data-ouia-component-id="routed-tabs-tab-filters"]'
         )
         new_filter = PF5OUIAButton(component_id='create-filter-button')
         searchbox = PF4Search()
@@ -275,8 +275,8 @@ class ContentViewVersionPromoteView(PF5Modal):
 
     description = Text('.//h2[@data-ouia-component-id="description-text-value"]')
     lce_selector = ParametrizedView.nested(PF5LCECheckSelectorGroup)
-    promote_btn = PF5Button(locator='//button[normalize-space(.)="Promote"]')
-    cancel_btn = PF5Button(locator='//button[normalize-space(.)="Cancel"]')
+    promote_btn = PF5Button(locator='.//button[normalize-space(.)="Promote"]')
+    cancel_btn = PF5Button(locator='.//button[normalize-space(.)="Cancel"]')
 
 
 class ContentViewVersionDetailsView(BaseLoggedInView):

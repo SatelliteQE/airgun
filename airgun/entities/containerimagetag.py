@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.containerimagetag import (
     ContainerImageTagDetailsView,
     ContainerImageTagsView,
@@ -28,17 +27,13 @@ class ContainerImageTagEntity(BaseEntity):
         view = self.navigate_to(self, 'Details', entity_name=entity_name)
         return view.read(widget_names=widget_names)
 
-
 @navigator.register(ContainerImageTagEntity, 'All')
 class ShowAllContainerImageTags(NavigateStep):
     """Navigate to All Container Image Tags screen."""
 
     VIEW = ContainerImageTagsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Content Types', 'Container Image Tags')
-
 
 @navigator.register(ContainerImageTagEntity, 'Details')
 class ContainerImageTagDetails(NavigateStep):

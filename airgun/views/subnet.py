@@ -1,5 +1,5 @@
 from widgetastic.widget import Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import BaseLoggedInView, SatTab, SearchableViewMixinPF4
 from airgun.widgets import (
@@ -11,8 +11,8 @@ from airgun.widgets import (
 
 
 class SubnetsView(BaseLoggedInView, SearchableViewMixinPF4):
-    title = Text('//*[(self::h1 or self::h5) and normalize-space(.)="Subnets"]')
-    new = Text('//a[normalize-space(.)="Create Subnet"]')
+    title = Text('.//*[(self::h1 or self::h5) and normalize-space(.)="Subnets"]')
+    new = Text('.//a[normalize-space(.)="Create Subnet"]')
     table = Table(
         './/table',
         column_widgets={
@@ -24,18 +24,17 @@ class SubnetsView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class SubnetCreateView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Subnets'
             and self.breadcrumb.read() == 'Create Subnet'
         )
@@ -44,7 +43,7 @@ class SubnetCreateView(BaseLoggedInView):
     class subnet(SatTab):
         name = TextInput(id='subnet_name')
         description = TextInput(id='subnet_description')
-        protocol = RadioGroup(locator="//div[label[contains(., 'Protocol')]]")
+        protocol = RadioGroup(locator=".//div[label[contains(., 'Protocol')]]")
         network_address = TextInput(id='subnet_network')
         network_prefix = TextInput(id='subnet_cidr')
         network_mask = TextInput(id='subnet_mask')
@@ -88,9 +87,8 @@ class SubnetCreateView(BaseLoggedInView):
 class SubnetEditView(SubnetCreateView):
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Subnets'
             and self.breadcrumb.read().startswith('Edit ')
         )

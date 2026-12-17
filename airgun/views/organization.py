@@ -1,5 +1,5 @@
 from widgetastic.widget import Checkbox, Select, Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb, Button
+from widgetastic_patternfly5 import BreadCrumb, Button
 
 from airgun.views.common import BaseLoggedInView, SatVerticalTab, SearchableViewMixinPF4
 from airgun.widgets import (
@@ -11,8 +11,8 @@ from airgun.widgets import (
 
 
 class OrganizationsView(BaseLoggedInView, SearchableViewMixinPF4):
-    title = Text("//h1[normalize-space(.)='Organizations']")
-    new = Text("//a[contains(@href, '/organizations/new')]")
+    title = Text(".//h1[normalize-space(.)='Organizations']")
+    new = Text(".//a[contains(@href, '/organizations/new')]")
     table = Table(
         './/table',
         column_widgets={
@@ -23,7 +23,7 @@ class OrganizationsView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class OrganizationCreateView(BaseLoggedInView):
@@ -31,13 +31,12 @@ class OrganizationCreateView(BaseLoggedInView):
     name = TextInput(id='organization_name')
     label = TextInput(id='organization_label')
     description = TextInput(id='organization_description')
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Organizations'
             and self.breadcrumb.read() == 'New Organization'
         )
@@ -45,15 +44,14 @@ class OrganizationCreateView(BaseLoggedInView):
 
 class OrganizationCreateSelectHostsView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    assign_all = Text("//a[normalize-space(.)='Assign All']")
-    assign_manually = Text("//a[normalize-space(.)='Manually Assign']")
-    proceed = Text("//a[normalize-space(.)='Proceed to Edit']")
+    assign_all = Text(".//a[normalize-space(.)='Assign All']")
+    assign_manually = Text(".//a[normalize-space(.)='Manually Assign']")
+    proceed = Text(".//a[normalize-space(.)='Proceed to Edit']")
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Organizations'
             and self.breadcrumb.read() == 'Assign Hosts to'
         )
@@ -61,14 +59,13 @@ class OrganizationCreateSelectHostsView(BaseLoggedInView):
 
 class OrganizationEditView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    submit = Text("//form[contains(@id, 'edit')]//input[@name='commit']")
-    cancel = Text("//a[normalize-space(.)='Cancel']")
+    submit = Text(".//form[contains(@id, 'edit')]//input[@name='commit']")
+    cancel = Text(".//a[normalize-space(.)='Cancel']")
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Organizations'
             and self.breadcrumb.read().startswith('Edit ')
         )

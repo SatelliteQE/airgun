@@ -1,8 +1,8 @@
 from navmazing import NavigateToSibling
+from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.domain import DomainCreateView, DomainEditView, DomainListView
 
 
@@ -77,17 +77,13 @@ class DomainEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(DomainEntity, 'All')
 class ShowAllDomains(NavigateStep):
     """Navigate to All Domains page"""
 
     VIEW = DomainListView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'Domains')
-
 
 @navigator.register(DomainEntity, 'New')
 class AddNewDomain(NavigateStep):
@@ -100,7 +96,6 @@ class AddNewDomain(NavigateStep):
     def step(self, *args, **kwargs):
         self.parent.new.click()
 
-
 @navigator.register(DomainEntity, 'Edit')
 class EditDomain(NavigateStep):
     """Navigate to Edit Domain page
@@ -110,6 +105,18 @@ class EditDomain(NavigateStep):
     """
 
     VIEW = DomainEditView
+
+    def am_i_here(self, *args, **kwargs):
+        """Match the requested domain description, not just the edit page type."""
+        entity_name = kwargs.get('entity_name')
+        try:
+            return bool(
+                entity_name
+                and super().am_i_here(*args, **kwargs)
+                and self.view.domain.full_name.read() == entity_name
+            )
+        except (AttributeError, NoSuchElementException):
+            return False
 
     def prerequisite(self, *args, **kwargs):
         return self.navigate_to(self.obj, 'All')

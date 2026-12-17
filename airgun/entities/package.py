@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.package import PackageDetailsView, PackagesView
 
 
@@ -42,17 +41,13 @@ class PackageEntity(BaseEntity):
         view = self.navigate_to(self, 'Details', entity_name=entity_name, repository=repository)
         view.install_on_host_link.click()
 
-
 @navigator.register(PackageEntity, 'All')
 class ShowAllPackages(NavigateStep):
     """navigate to Packages Page"""
 
     VIEW = PackagesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Content Types', 'Packages')
-
 
 @navigator.register(PackageEntity, 'Details')
 class ShowPackageDetails(NavigateStep):

@@ -1,5 +1,3 @@
-from time import sleep
-
 from navmazing import NavigateToSibling
 from wait_for import wait_for
 
@@ -7,8 +5,7 @@ from airgun.entities.all_hosts import AllHostsEntity
 from airgun.entities.base import BaseEntity
 from airgun.exceptions import DisabledWidgetError
 from airgun.helpers.host import HostHelper
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.all_hosts import AllHostsTableView
 from airgun.views.cloud_insights import CloudInsightsView
 from airgun.views.common import BaseLoggedInView
@@ -153,8 +150,9 @@ class HostEntity(BaseEntity):
         """Delete host from the system"""
         view = self.navigate_to(self, 'All')
         view.search(entity_name)
-        view.get_row_kebab(0).item_select('Delete')
-        self.browser.handle_alert()
+        row = view.table.row(name=entity_name)
+        with self.browser.handle_alert_on(cancel=cancel):
+            view.get_row_kebab(row=row).item_select('Delete')
         self.browser.refresh()
         # Workaround for SAT-38950: Flash message may not appear properly
         # wait_for(
@@ -193,8 +191,8 @@ class HostEntity(BaseEntity):
         """Get puppet external nodes YAML dump for specific host"""
         view = self.navigate_to(self, 'Details', entity_name=entity_name)
         view.yaml_dump.click()
-        output = view.browser.element(view.yaml_output).text
-        view.browser.selenium.back()
+        output = view.browser.text(view.browser.element(view.yaml_output))
+        view.browser.page.go_back()
         return output
 
     def read_insights_recommendations(self, entity_name):
@@ -255,7 +253,7 @@ class HostEntity(BaseEntity):
         view.wait_displayed()
         # Select content source
         wait_for(lambda: view.content_source_select.is_displayed, timeout=10, delay=1)
-        sleep(2)
+        self.browser.plugin.ensure_page_safe()
         view.content_source_select.fill(content_source)
 
         # Assign multiple CVEnvs
@@ -313,8 +311,7 @@ class HostEntity(BaseEntity):
         :return str: path to saved file
         """
         view = self.navigate_to(self, 'All')
-        view.export.click()
-        return self.browser.save_downloaded_file()
+        return self.browser.save_downloaded_file(trigger=view.export.click)
 
     def host_statuses(self):
         view = self.navigate_to(self, 'Host Statuses')
@@ -341,12 +338,11 @@ class HostEntity(BaseEntity):
         """
         view = self._select_action('Schedule Remote Job', entities_list)
         view.fill(values)
-        sleep(2)
+        self.browser.plugin.ensure_page_safe()
         view.submit.click()
         view.flash.assert_no_error()
         view.flash.dismiss()
         status_view = HostsJobInvocationStatusView(self.browser)
-        sleep(2)
         self.browser.plugin.ensure_page_safe()
         status_view.wait_displayed()
         if wait_for_results:
@@ -375,7 +371,7 @@ class HostEntity(BaseEntity):
         using the checkbox from table header
         """
         view = self._select_action('Delete Hosts', entities_list)
-        sleep(1)
+        self.browser.plugin.ensure_page_safe()
         view.submit.click()
         view.flash.assert_no_error()
         view.flash.dismiss()
@@ -414,10 +410,8 @@ class HostEntity(BaseEntity):
         :param int rhel_version: Choose UI elements based on rhel version.
         """
         view = self.navigate_to(self, 'Details', entity_name=entity_name)
-        view.webconsole.click()
         view.validations.assert_no_errors()
 
-        # set locators based on selected UI
         if rhel_version > 7:  # noqa: PLR2004 - Context makes magic number clear
             hostname_element = 'span'
             hostname_id = 'system_information_hostname_text'
@@ -425,21 +419,18 @@ class HostEntity(BaseEntity):
             hostname_element = 'a'
             hostname_id = 'system_information_hostname_button'
 
-        # switch to the last opened tab,
-        self.browser.switch_to_window(self.browser.window_handles[-1])
-        self.browser.plugin.ensure_page_safe()
-        self.browser.wait_for_element(locator='//div[@id="content"]/iframe', exception=True)
-        # the remote host content is loaded in an iframe, let's switch to it
-        self.browser.switch_to_frame(locator='//div[@id="content"]/iframe')
-
-        self.browser.wait_for_element(
-            locator=f'//{hostname_element}[@id="{hostname_id}"]', exception=True, visible=True
+        with self.browser.page.context.expect_page() as new_page_info:
+            view.webconsole.click()
+        new_page = new_page_info.value
+        new_page.wait_for_load_state('domcontentloaded')
+        iframe = new_page.locator('.//div[@id="content"]/iframe')
+        iframe.wait_for(state='attached')
+        frame = iframe.content_frame
+        frame.locator(f'.//{hostname_element}[@id="{hostname_id}"]').wait_for(
+            state='visible', timeout=30000
         )
-        hostname_button = self.browser.selenium.find_elements('id', hostname_id)
-        hostname = hostname_button[0].text
-        self.browser.switch_to_main_frame()
-        self.browser.switch_to_window(self.browser.window_handles[0])
-        self.browser.close_window(self.browser.window_handles[-1])
+        hostname = frame.locator(f'.//*[@id="{hostname_id}"]').first.text_content()
+        new_page.close()
         return hostname
 
     def manage_table_columns(self, values: dict):
@@ -471,7 +462,6 @@ class HostEntity(BaseEntity):
         view = BaseLoggedInView(self.browser)
         return view.permission_denied.text
 
-
 @navigator.register(HostEntity, 'All')
 class ShowAllHosts(NavigateStep):
     """Navigate to All Hosts page."""
@@ -479,7 +469,6 @@ class ShowAllHosts(NavigateStep):
     VIEW = HostsView
 
     prerequisite = NavigateToSibling('NewUIAll')
-
 
 @navigator.register(HostEntity, 'New')
 class AddNewHost(NavigateStep):
@@ -492,7 +481,6 @@ class AddNewHost(NavigateStep):
     def step(self, *args, **kwargs):
         self.parent.new.click()
 
-
 @navigator.register(HostEntity, 'Register')
 class RegisterHost(NavigateStep):
     """Navigate to Register Host page"""
@@ -500,11 +488,8 @@ class RegisterHost(NavigateStep):
     VIEW = HostRegisterView
 
     prerequisite = NavigateToSibling('All')
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Register Host')
-
 
 @navigator.register(HostEntity, 'Details')
 class ShowHostDetails(NavigateStep):
@@ -529,7 +514,6 @@ class ShowHostDetails(NavigateStep):
         host_view.dropdown.wait_displayed()
         host_view.dropdown.item_select('Legacy UI')
 
-
 @navigator.register(HostEntity, 'Edit')
 class EditHost(NavigateStep):
     """Navigate to Edit Host page by clicking on 'Edit' button for specific
@@ -549,7 +533,6 @@ class EditHost(NavigateStep):
         self.parent.search(entity_name)
         self.parent.get_row_kebab(0).item_select('Edit')
         self.view.wait_displayed()
-
 
 @navigator.register(HostEntity, 'Select Action')
 class HostsSelectAction(NavigateStep):
@@ -593,13 +576,11 @@ class HostsSelectAction(NavigateStep):
                 self.parent.table.row(name=entity)[0].widget.fill(True)
         self.parent.actions.fill(action_name)
 
-
 @navigator.register(HostEntity, 'Recommendations')
 class ShowRecommendations(NavigateStep):
     """Navigate to Insights recommendations page"""
 
     VIEW = CloudInsightsView
-
 
 @navigator.register(HostEntity, 'InsightsTab')
 class InsightsTab(NavigateStep):
@@ -614,7 +595,6 @@ class InsightsTab(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Recommendations'].click()
-
 
 @navigator.register(HostEntity, 'ManageColumns')
 class HostsManageColumns(NavigateStep):
@@ -631,7 +611,6 @@ class HostsManageColumns(NavigateStep):
         self.parent.wait_displayed()
         self.parent.manage_columns.wait_displayed()
         self.parent.manage_columns.click()
-
 
 @navigator.register(HostEntity, 'Host Statuses')
 class HostStatuses(NavigateStep):

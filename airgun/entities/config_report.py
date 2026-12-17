@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.config_report import ConfigReportDetailsView, ConfigReportsView
 
 
@@ -27,8 +26,7 @@ class ConfigReportEntity(BaseEntity):
         view = self.navigate_to(self, 'All')
         if host_name:
             view.search(host_name)
-        view.export.click()
-        return self.browser.save_downloaded_file()
+        return self.browser.save_downloaded_file(trigger=view.export.click)
 
     def delete(self, host_name):
         """Delete a Config report"""
@@ -39,17 +37,13 @@ class ConfigReportEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(ConfigReportEntity, 'All')
 class ShowAllConfigReports(NavigateStep):
     """Navigate to all Config Report screen."""
 
     VIEW = ConfigReportsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Monitor', 'Reports', 'Config Management')
-
 
 @navigator.register(ConfigReportEntity, 'Report Details')
 class ConfigReportStatus(NavigateStep):

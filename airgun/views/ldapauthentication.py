@@ -1,5 +1,5 @@
 from widgetastic.widget import Checkbox, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import BaseLoggedInView, SatTab
 from airgun.widgets import (
@@ -12,13 +12,13 @@ from airgun.widgets import (
 
 class LDAPAuthenticationsView(BaseLoggedInView):
     title = Text(
-        "//h1[normalize-space(.)='Authentication Sources' or "
+        ".//h1[normalize-space(.)='Authentication Sources' or "
         "normalize-space(.)='LDAP authentication sources']"
     )
     internal = AuthSourceAggregateCard(name='Internal')
     external = AuthSourceAggregateCard(name='External')
     ldap = AuthSourceAggregateCard(name='LDAP')
-    new = Text("//a[contains(@href, '/auth_source_ldaps/new')]")
+    new = Text(".//a[contains(@href, '/auth_source_ldaps/new')]")
     table = SatTable(
         './/table',
         column_widgets={
@@ -29,18 +29,17 @@ class LDAPAuthenticationsView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class LDAPAuthenticationCreateView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Auth source ldaps'
             and self.breadcrumb.read() == 'Create LDAP Auth Source'
         )
@@ -51,7 +50,7 @@ class LDAPAuthenticationCreateView(BaseLoggedInView):
 
         name = TextInput(id='auth_source_ldap_name')
         host = TextInput(id='auth_source_ldap_host')
-        test_connection = Text('//a[@id="test_connection_button"]')
+        test_connection = Text('.//a[@id="test_connection_button"]')
         ldaps = Checkbox(id='auth_source_ldap_tls')
         cacert = TextInput(id='auth_source_ldap_cacert')
         port = TextInput(id='auth_source_ldap_port')
@@ -90,9 +89,8 @@ class LDAPAuthenticationCreateView(BaseLoggedInView):
 class LDAPAuthenticationEditView(LDAPAuthenticationCreateView):
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Auth source ldaps'
             and self.breadcrumb.read().startswith('Edit LDAP-')
         )

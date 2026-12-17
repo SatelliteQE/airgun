@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.oscaptailoringfile import (
     SCAPTailoringFileCreateView,
     SCAPTailoringFileEditView,
@@ -68,17 +67,13 @@ class OSCAPTailoringFileEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(OSCAPTailoringFileEntity, 'All')
 class ShowAllSCAPTailoringFiles(NavigateStep):
     """Navigate to All SCAP Tailoring File screen."""
 
     VIEW = SCAPTailoringFilesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Compliance', 'Tailoring Files')
-
 
 @navigator.register(OSCAPTailoringFileEntity, 'New')
 class UploadNewSCAPTailoringFile(NavigateStep):
@@ -90,7 +85,6 @@ class UploadNewSCAPTailoringFile(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(OSCAPTailoringFileEntity, 'Edit')
 class EditSCAPTailoringFile(NavigateStep):

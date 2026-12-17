@@ -4,21 +4,21 @@ from widgetastic.widget import ClickableMixin, Text, TextInput, View
 class RhssoLoginView(View, ClickableMixin):
     username = TextInput(id='username')
     password = TextInput(id='password')
-    submit = Text('//input[@name="login"]')
-    error_message = Text('//span[@id="input-error"]')
+    submit = Text('.//input[@name="login"]')
+    error_message = Text('.//span[@id="input-error"]')
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.username, exception=False) is not None
+        return self.username.is_displayed
 
 
 class RhssoExternalLogoutView(View, ClickableMixin):
-    login_again = Text('//a[@href="/users/extlogin"]')
-    logo = Text('//img[@alt="logo"]')
+    login_again = Text('.//a[@href="/users/extlogin"]')
+    logo = Text('.//img[@alt="logo"]')
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.login_again, exception=False) is not None
+        return self.login_again.is_displayed
 
 
 class RhssoTwoFactorSuccessView(View, ClickableMixin):
@@ -26,13 +26,13 @@ class RhssoTwoFactorSuccessView(View, ClickableMixin):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.code, exception=False) is not None
+        return self.code.is_displayed
 
 
 class RhssoTotpView(View, ClickableMixin):
     totp = TextInput(id='otp')
-    submit = Text('//input[@name="login"]')
+    submit = Text('.//input[@name="login"]')
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.totp, exception=False) is not None
+        return self.totp.is_displayed

@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.hardware_model import (
     HardwareModelCreateView,
     HardwareModelEditView,
@@ -57,17 +56,13 @@ class HardwareModelEntity(BaseEntity):
             view.flash.assert_no_error()
             view.flash.dismiss()
 
-
 @navigator.register(HardwareModelEntity, 'All')
 class ShowAllHardwareModels(NavigateStep):
     """Navigate to All Hardware Model screen."""
 
     VIEW = HardwareModelsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Provisioning Setup', 'Hardware Models')
-
 
 @navigator.register(HardwareModelEntity, 'New')
 class AddNewHardwareModel(NavigateStep):
@@ -79,7 +74,6 @@ class AddNewHardwareModel(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(HardwareModelEntity, 'Edit')
 class EditHardwareModel(NavigateStep):

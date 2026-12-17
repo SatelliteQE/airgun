@@ -1,13 +1,13 @@
 from widgetastic.widget import Text, TextInput
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import BaseLoggedInView, SearchableViewMixinPF4
 from airgun.widgets import ActionsDropdown, MultiSelect, SatTable
 
 
 class RolesView(BaseLoggedInView, SearchableViewMixinPF4):
-    title = Text("//h1[normalize-space(.)='Roles']")
-    new = Text("//a[contains(@href, '/roles/new')]")
+    title = Text(".//h1[normalize-space(.)='Roles']")
+    new = Text(".//a[contains(@href, '/roles/new')]")
     table = SatTable(
         './/table',
         column_widgets={
@@ -18,7 +18,7 @@ class RolesView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class RoleEditView(BaseLoggedInView):
@@ -27,13 +27,12 @@ class RoleEditView(BaseLoggedInView):
     description = TextInput(id='role_description')
     locations = MultiSelect(id='ms-role_location_ids')
     organizations = MultiSelect(id='ms-role_organization_ids')
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Roles'
             and self.breadcrumb.read().startswith('Edit ')
         )
@@ -42,9 +41,8 @@ class RoleEditView(BaseLoggedInView):
 class RoleCreateView(RoleEditView):
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Roles'
             and self.breadcrumb.read() == 'Create Role'
         )

@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.job_template import (
     JobTemplateCreateView,
     JobTemplateEditView,
@@ -67,17 +66,13 @@ class JobTemplateEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(JobTemplateEntity, 'All')
 class ShowAllTemplates(NavigateStep):
     """Navigate to All Job Templates screen."""
 
     VIEW = JobTemplatesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Templates', 'Job Templates')
-
 
 @navigator.register(JobTemplateEntity, 'New')
 class AddNewTemplate(NavigateStep):
@@ -89,7 +84,6 @@ class AddNewTemplate(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(JobTemplateEntity, 'Edit')
 class EditTemplate(NavigateStep):
@@ -109,7 +103,6 @@ class EditTemplate(NavigateStep):
         self.parent.search(f'name="{entity_name}"')
         self.parent.table.row(name=entity_name)['Name'].widget.click()
 
-
 @navigator.register(JobTemplateEntity, 'Read')
 class ReadTemplate(EditTemplate):
     """Navigate to Read Job Template screen.
@@ -123,7 +116,6 @@ class ReadTemplate(EditTemplate):
         editor_view_option = kwargs.get('editor_view_option')
         if editor_view_option is not None:
             self.view.template.template_editor.rendering_options.fill(editor_view_option)
-
 
 @navigator.register(JobTemplateEntity, 'Clone')
 class CloneTemplate(NavigateStep):

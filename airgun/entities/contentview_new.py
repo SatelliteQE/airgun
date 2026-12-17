@@ -1,13 +1,10 @@
-import time
-
 from navmazing import NavigateToSibling
 from wait_for import wait_for
 from widgetastic.exceptions import NoSuchElementException
-from widgetastic_patternfly4.dropdown import DropdownItemDisabled
+from widgetastic_patternfly5 import DropdownItemDisabled
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.contentview_new import (
     AddContentViewModal,
     AddRPMRuleView,
@@ -123,7 +120,6 @@ class NewContentViewEntity(BaseEntity):
             version=version,
             timeout=60,
         )
-        time.sleep(5)  # 'Loading' widget on page
         self.browser.plugin.ensure_page_safe(timeout=10)
         wait_for(lambda: view.repositories.table.is_displayed, timeout=20)
         result = view.version_dropdown.item_select('Delete')
@@ -183,9 +179,7 @@ class NewContentViewEntity(BaseEntity):
             version=version,
             timeout=60,
         )
-        time.sleep(5)
-        self.browser.plugin.ensure_page_safe(timeout=5)
-        # This allows dynamic access to the proper table
+        self.browser.plugin.ensure_page_safe(timeout=10)
         wait_for(getattr(view, tab_name).table.wait_displayed, timeout=10)
         if search_param:
             getattr(view, tab_name).searchbox.search(search_param)
@@ -334,34 +328,27 @@ class NewContentViewEntity(BaseEntity):
     def update(self, entity_name, values):
         """Update existing content view"""
         view = self.navigate_to(self, 'Edit', entity_name=entity_name)
-        time.sleep(3)
+        self.browser.plugin.ensure_page_safe()
         filled_values = view.fill(values)
         view.flash.assert_no_error()
         view.flash.dismiss()
         return filled_values
-
 
 @navigator.register(NewContentViewEntity, 'All')
 class ShowAllContentViewsScreen(NavigateStep):
     """Navigate to All Content Views screen."""
 
     VIEW = ContentViewTableView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Lifecycle', 'Content Views')
-
 
 @navigator.register(NewContentViewEntity, 'French')
 class ShowAllContentViewsScreenFrench(NavigateStep):
     """Navigate to All Content Views screen ( in French )"""
 
     VIEW = ContentViewTableView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Contenu', 'Lifecycle', 'Content Views')
-
 
 @navigator.register(NewContentViewEntity, 'New')
 class CreateContentView(NavigateStep):
@@ -373,7 +360,6 @@ class CreateContentView(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.create_content_view.click()
-
 
 @navigator.register(NewContentViewEntity, 'Edit')
 class EditContentView(NavigateStep):
@@ -388,7 +374,6 @@ class EditContentView(NavigateStep):
         self.parent.search(entity_name)
         self.parent.table.wait_displayed()
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(NewContentViewEntity, 'Version')
 class ShowContentViewVersionDetails(NavigateStep):
@@ -405,7 +390,6 @@ class ShowContentViewVersionDetails(NavigateStep):
         self.parent.versions.search(version)
         self.parent.versions.table.wait_displayed()
         self.parent.versions.table.row(version=version)['Version'].widget.click()
-
 
 @navigator.register(NewContentViewEntity, 'Publish')
 class PublishContentViewVersion(NavigateStep):
@@ -424,7 +408,6 @@ class PublishContentViewVersion(NavigateStep):
         """Click 'Publish new version' button"""
         self.parent.publish.wait_displayed()
         self.parent.publish.click()
-
 
 @navigator.register(NewContentViewEntity, 'Promote')
 class PromoteContentViewVersion(NavigateStep):

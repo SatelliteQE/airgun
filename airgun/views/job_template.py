@@ -1,5 +1,5 @@
 from widgetastic.widget import Checkbox, Select, Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import (
     BaseLoggedInView,
@@ -18,9 +18,9 @@ from airgun.widgets import (
 
 
 class JobTemplatesView(BaseLoggedInView, SearchableViewMixinPF4):
-    title = Text("//h1[contains(., 'Job Templates')]")
-    import_template = Text("//a[normalize-space(.)='Import']")
-    new = Text("//a[contains(@href, '/job_templates/new')]")
+    title = Text(".//h1[contains(., 'Job Templates')]")
+    import_template = Text(".//a[normalize-space(.)='Import']")
+    new = Text(".//a[contains(@href, '/job_templates/new')]")
     table = Table(
         './/table',
         column_widgets={
@@ -31,7 +31,7 @@ class JobTemplatesView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class JobTemplateForeignInputSetItem(GenericRemovableWidgetItem):
@@ -46,13 +46,12 @@ class JobTemplateForeignInputSetItem(GenericRemovableWidgetItem):
 
 class JobTemplateCreateView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Job Templates'
             and self.breadcrumb.read() == 'New Job Template'
         )
@@ -80,7 +79,7 @@ class JobTemplateCreateView(BaseLoggedInView):
 
         @View.nested
         class foreign_input_sets(RemovableWidgetsItemsListView):
-            ROOT = "//div[div[contains(@class, 'foreign_input_sets')]]"
+            ROOT = ".//div[div[contains(@class, 'foreign_input_sets')]]"
             ITEMS = ".//div[contains(@class, 'foreign_input_sets')]/following-sibling::div"
             ITEM_WIDGET_CLASS = JobTemplateForeignInputSetItem
             add_item_button = Text(".//a[@data-association='foreign_input_sets']")
@@ -105,9 +104,8 @@ class JobTemplateCreateView(BaseLoggedInView):
 class JobTemplateEditView(JobTemplateCreateView):
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Job Templates'
             and self.breadcrumb.read().startswith('Edit ')
         )

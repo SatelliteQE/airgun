@@ -1,5 +1,5 @@
 from widgetastic.widget import Select, Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import (
     AddRemoveResourcesView,
@@ -20,13 +20,13 @@ from airgun.widgets import (
 
 
 class SyncPlansView(BaseLoggedInView, SearchableViewMixin):
-    title = Text("//h2[contains(., 'Sync Plans')]")
-    new = Text("//button[contains(@href, '/sync_plans/new')]")
+    title = Text(".//h2[contains(., 'Sync Plans')]")
+    new = Text(".//button[contains(@href, '/sync_plans/new')]")
     table = Table('.//table', column_widgets={'Name': Text('./a')})
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class SyncPlanCreateView(BaseLoggedInView):
@@ -36,13 +36,12 @@ class SyncPlanCreateView(BaseLoggedInView):
     interval = Select(id='interval')
     cron_expression = TextInput(id='cron_expression')
     date_time = DateTime()
-    submit = Text("//button[contains(@ng-click, 'handleSave')]")
+    submit = Text(".//button[contains(@ng-click, 'handleSave')]")
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Sync Plans'
             and self.breadcrumb.read() == 'New Sync Plan'
         )
@@ -50,14 +49,13 @@ class SyncPlanCreateView(BaseLoggedInView):
 
 class SyncPlanEditView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    actions = ActionsDropdown("//div[contains(@class, 'btn-group')]")
+    actions = ActionsDropdown(".//div[contains(@class, 'btn-group')]")
     dialog = ConfirmationDialog()
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Sync Plans'
             and self.breadcrumb.read() != 'New Sync Plan'
         )

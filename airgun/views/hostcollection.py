@@ -1,5 +1,5 @@
 from widgetastic.widget import Checkbox, ParametrizedView, Select, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import (
     AddRemoveResourcesView,
@@ -22,13 +22,13 @@ from airgun.widgets import (
 
 
 class HostCollectionsView(BaseLoggedInView, SearchableViewMixin):
-    title = Text("//h2[contains(., 'Host Collections')]")
-    new = Text("//button[contains(@href, '/host_collections/new')]")
+    title = Text(".//h2[contains(., 'Host Collections')]")
+    new = Text(".//button[contains(@href, '/host_collections/new')]")
     table = SatTable('.//table', column_widgets={'Name': Text('./a')})
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class HostCollectionCreateView(BaseLoggedInView):
@@ -37,13 +37,12 @@ class HostCollectionCreateView(BaseLoggedInView):
     unlimited_hosts = Checkbox(name='limit')
     max_hosts = TextInput(id='max_hosts')
     description = TextInput(id='description')
-    submit = Text("//button[contains(@ng-click, 'handleSave')]")
+    submit = Text(".//button[contains(@ng-click, 'handleSave')]")
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Host Collections'
             and self.breadcrumb.read() == 'New Host Collection'
         )
@@ -51,14 +50,13 @@ class HostCollectionCreateView(BaseLoggedInView):
 
 class HostCollectionEditView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    actions = ActionsDropdown("//div[contains(@class, 'btn-group')]")
+    actions = ActionsDropdown(".//div[contains(@class, 'btn-group')]")
     dialog = ConfirmationDialog()
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Host Collections'
             and self.breadcrumb.read() != 'New Host Collection'
         )
@@ -91,31 +89,31 @@ class HostCollectionEditView(BaseLoggedInView):
 
 
 class HostCollectionManagePackagesView(BaseLoggedInView):
-    title = Text("//h4[contains(., 'Update Packages')]")
+    title = Text(".//h4[contains(., 'Update Packages')]")
     update_all = ActionsDropdown(
-        "//span[contains(@class, 'input-group')][button[contains(@ng-click, 'update all')]]"
+        ".//span[contains(@class, 'input-group')][button[contains(@ng-click, 'update all')]]"
     )
 
     packages = TextInput(
-        locator=("//input[@type='text' and contains(@ng-model, 'content.content')]")
+        locator=(".//input[@type='text' and contains(@ng-model, 'content.content')]")
     )
     install = ActionsDropdown(
-        "//span[contains(@class, 'input-group')][button[contains(@ng-click, 'install')]]"
+        ".//span[contains(@class, 'input-group')][button[contains(@ng-click, 'install')]]"
     )
     update = ActionsDropdown(
-        "//span[contains(@class, 'input-group')]"
+        ".//span[contains(@class, 'input-group')]"
         "[button[contains(@ng-click, 'update') "
         "and not(contains(@ng-click, 'update all'))]]"
     )
     remove = ActionsDropdown(
-        "//span[contains(@class, 'input-group')][button[contains(@ng-click, 'remove')]]"
+        ".//span[contains(@class, 'input-group')][button[contains(@ng-click, 'remove')]]"
     )
-    done = Text("//button[@ng-click='ok()']")
+    done = Text(".//button[@ng-click='ok()']")
 
     @property
     def is_displayed(self):
         """The view is displayed when it's title exists"""
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
     @View.nested
     class dialog(ConfirmationDialog):
@@ -141,12 +139,12 @@ class HostCollectionManagePackagesView(BaseLoggedInView):
 
 
 class HostCollectionInstallErrataView(BaseLoggedInView, SearchableViewMixin):
-    title = Text("//h4[contains(., 'Content Host Errata Management')]")
+    title = Text(".//h4[contains(., 'Content Host Errata Management')]")
     search = TextInput(locator=".//input[@type='text' and @ng-model='table.searchTerm']")
     refresh = Text(locator=".//button[@ng-click='fetchErrata()']")
-    search_url = Text(locator="//a[contains(@href, 'content_hosts')]")
+    search_url = Text(locator=".//a[contains(@href, 'content_hosts')]")
     install = ActionsDropdown(
-        "//span[contains(@class, 'btn-group')]"
+        ".//span[contains(@class, 'btn-group')]"
         "[button[contains(@class, 'btn') "
         "and contains(@ng-click, 'showConfirm')]]"
     )
@@ -162,13 +160,13 @@ class HostCollectionInstallErrataView(BaseLoggedInView, SearchableViewMixin):
     @property
     def is_displayed(self):
         """The view is displayed when it's title exists"""
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class HostCollectionManageModuleStreamsView(BaseLoggedInView, SearchableViewMixin):
-    title = Text("//h4[contains(., 'Content Host Module Stream Management')]")
+    title = Text(".//h4[contains(., 'Content Host Module Stream Management')]")
     table = SatTable(
-        locator='//table',
+        locator='.//table',
         column_widgets={
             'Name': Text('.//a'),
             'Actions': ActionDropdownWithCheckbox(".//div[contains(@class, 'dropdown')]"),
@@ -178,11 +176,11 @@ class HostCollectionManageModuleStreamsView(BaseLoggedInView, SearchableViewMixi
     @property
     def is_displayed(self):
         """The view is displayed when it's title exists"""
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class HostCollectionChangeAssignedContentView(BaseLoggedInView):
-    title = Text("//h4[contains(., 'Content Host Bulk Content')]")
+    title = Text(".//h4[contains(., 'Content Host Bulk Content')]")
     lce = ParametrizedView.nested(LCESelectorGroup)
     content_view = Select(locator=".//select[@ng-model='selected.contentView']")
     assign = Text(locator=".//form/button[contains(@ng-click, 'showConfirm')]")
@@ -199,25 +197,24 @@ class HostCollectionChangeAssignedContentView(BaseLoggedInView):
     @property
     def is_displayed(self):
         """The view is displayed when it's title exists"""
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class HostCollectionActionTaskDetailsView(TaskDetailsView):
-    title = Text("//h4[contains(., 'Task Details')]")
+    title = Text(".//h4[contains(., 'Task Details')]")
     breadcrumb = None
 
     @property
     def is_displayed(self):
         """The view is displayed when it's title exists"""
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class HostCollectionActionRemoteExecutionJobCreate(JobInvocationCreateView):
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Remote Executions'
             and self.breadcrumb.read() == 'Job invocation'
         )

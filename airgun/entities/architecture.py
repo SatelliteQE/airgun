@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.architecture import (
     ArchitectureCreateView,
     ArchitectureDetailsView,
@@ -47,17 +46,13 @@ class ArchitectureEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(ArchitectureEntity, 'All')
 class ShowAllArchitectures(NavigateStep):
     """Navigate to All Architectures page"""
 
     VIEW = ArchitecturesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Provisioning Setup', 'Architectures')
-
 
 @navigator.register(ArchitectureEntity, 'New')
 class AddNewArchitecture(NavigateStep):
@@ -69,7 +64,6 @@ class AddNewArchitecture(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(ArchitectureEntity, 'Edit')
 class EditArchitecture(NavigateStep):

@@ -8,7 +8,7 @@ from widgetastic.widget import (
     TextInput,
     View,
 )
-from widgetastic_patternfly import BreadCrumb, Button
+from widgetastic_patternfly5 import BreadCrumb, Button
 
 from airgun.views.common import (
     AddRemoveResourcesView,
@@ -129,7 +129,7 @@ class ContentViewFiltersView(BaseLoggedInView, SearchableViewMixin):
     remove_selected = Text(".//button[@ng-click='removeFilters()']")
 
     table = SatTable(
-        locator='//table',
+        locator='.//table',
         column_widgets={
             0: Checkbox(locator=".//input[@type='checkbox']"),
             'Name': Text('./a'),
@@ -138,9 +138,8 @@ class ContentViewFiltersView(BaseLoggedInView, SearchableViewMixin):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and self.breadcrumb.read() == 'Yum Filters'
         )
@@ -159,9 +158,8 @@ class CreateYumFilterView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and self.breadcrumb.read() == 'Create Yum Filter'
         )
@@ -170,14 +168,13 @@ class CreateYumFilterView(BaseLoggedInView):
 class EditYumFilterView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
     BREADCRUMB_LENGTH = 3
-    filter_type = Text('//header/small')
+    filter_type = Text('.//header/small')
     content_tabs = ConditionalSwitchableView(reference='filter_type')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and len(self.breadcrumb.locations) > self.BREADCRUMB_LENGTH
             and self.breadcrumb.locations[2] == 'Yum Filters'
             and self.breadcrumb.read() != 'Create Yum Filter'
@@ -200,7 +197,7 @@ class EditYumFilterView(BaseLoggedInView):
             add_rule = Text(".//button[@ng-click='addRule()']")
             remove_rule = Text(".//button[@ng-click='removeRules(filter)']")
             table = Table(
-                locator='//table',
+                locator='.//table',
                 column_widgets={
                     0: Checkbox(locator=".//input[@type='checkbox']"),
                     'RPM Name': TextInput(locator='.//input'),
@@ -278,8 +275,8 @@ class EditYumFilterView(BaseLoggedInView):
             start_date = DatePickerInput(locator=".//input[@ng-model='rule.start_date']")
             end_date = DatePickerInput(locator=".//input[@ng-model='rule.end_date']")
 
-            save = Text('//button[contains(@ng-click, "handleSave()")]')
-            cancel = Text('//button[contains(@ng-click, "handleCancel()")]')
+            save = Text('.//button[contains(@ng-click, "handleSave()")]')
+            cancel = Text('.//button[contains(@ng-click, "handleCancel()")]')
 
             def after_fill(self, was_change):
                 self.save.click()
@@ -320,7 +317,7 @@ class EditYumFilterView(BaseLoggedInView):
         filter_toggle = RadioGroup(".//div[@class='col-sm-8']")
         product_filter = Select(locator=".//select[@ng-model='product']")
         searchbox = TextInput(locator=".//input[@ng-model='repositorySearch']")
-        update_repositories = Button('Update Repositories')
+        update_repositories = Button(locator=".//button[normalize-space(.)='Update Repositories']")
         select_all = Checkbox(locator=".//table//th[@class='row-select']/input")
         table = SatTable(
             locator='.//table',

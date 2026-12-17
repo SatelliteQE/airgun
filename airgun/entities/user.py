@@ -1,9 +1,9 @@
 from navmazing import NavigateToSibling
 from wait_for import wait_for
+from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.user import UserCreateView, UserDetailsView, UsersView
 
 
@@ -60,17 +60,13 @@ class UserEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(UserEntity, 'All')
 class ShowAllUsers(NavigateStep):
     """Navigate to All Users page"""
 
     VIEW = UsersView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'Users')
-
 
 @navigator.register(UserEntity, 'New')
 class AddNewUser(NavigateStep):
@@ -82,7 +78,6 @@ class AddNewUser(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(UserEntity, 'Edit')
 class EditUser(NavigateStep):
@@ -101,3 +96,15 @@ class EditUser(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(username=entity_name)['Username'].widget.click()
+
+    def am_i_here(self, *args, **kwargs):
+        """Match the username in the form rather than the name in the breadcrumb."""
+        entity_name = kwargs.get('entity_name')
+        try:
+            return bool(
+                entity_name
+                and super().am_i_here(*args, **kwargs)
+                and self.view.user.login.read() == entity_name
+            )
+        except (AttributeError, NoSuchElementException):
+            return False

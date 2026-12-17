@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.usergroup import (
     UserGroupCreateView,
     UserGroupDetailsView,
@@ -55,17 +54,13 @@ class UserGroupEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(UserGroupEntity, 'All')
 class ShowAllUserGroups(NavigateStep):
     """Navigate to All User Groups page"""
 
     VIEW = UserGroupsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'User Groups')
-
 
 @navigator.register(UserGroupEntity, 'New')
 class AddNewUserGroup(NavigateStep):
@@ -80,7 +75,6 @@ class AddNewUserGroup(NavigateStep):
             self.parent.new.click()
         except NoSuchElementException:
             self.parent.new_on_blank_page.click()
-
 
 @navigator.register(UserGroupEntity, 'Edit')
 class EditUserGroup(NavigateStep):

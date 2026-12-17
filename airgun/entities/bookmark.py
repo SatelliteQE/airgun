@@ -1,6 +1,5 @@
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.bookmark import BookmarkEditView, BookmarksView
 
 
@@ -14,7 +13,6 @@ def _gen_queries(entity_name, controller=None):
         search_query = f'{search_query} and controller = "{controller}"'
         row_query['controller'] = controller
     return search_query, row_query
-
 
 class BookmarkEntity(BaseEntity):
     endpoint_path = '/bookmarks'
@@ -50,17 +48,13 @@ class BookmarkEntity(BaseEntity):
         view.flash.dismiss()
         return result
 
-
 @navigator.register(BookmarkEntity, 'All')
 class ShowAllBookmarks(NavigateStep):
     """Navigate to All Bookmarks screen."""
 
     VIEW = BookmarksView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'Bookmarks')
-
 
 @navigator.register(BookmarkEntity, 'Edit')
 class EditBookmark(NavigateStep):

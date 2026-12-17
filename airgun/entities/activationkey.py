@@ -1,11 +1,9 @@
-import time
-
 from navmazing import NavigateToSibling
 from wait_for import wait_for
+from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.activationkey import (
     ActivationKeyCreateView,
     ActivationKeyEditView,
@@ -28,7 +26,7 @@ class ActivationKeyEntity(BaseEntity):
             lce_dict = values.get('lce', {})
             cv_name = values.get('content_view')
             view.assign_cv_env_btn.click()
-            time.sleep(3)
+            self.browser.plugin.ensure_page_safe()
             self._update_cv_lce_via_modal(lce_dict, cv_name)
         view.submit.click()
 
@@ -199,17 +197,13 @@ class ActivationKeyEntity(BaseEntity):
         view.repository_sets.check_box.click()
         view.repository_sets.actions.fill('Override to Enabled')
 
-
 @navigator.register(ActivationKeyEntity, 'All')
 class ShowAllActivationKeys(NavigateStep):
     """Navigate to All Activation Keys page"""
 
     VIEW = ActivationKeysView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Lifecycle', 'Activation Keys')
-
 
 @navigator.register(ActivationKeyEntity, 'New')
 class AddNewActivationKey(NavigateStep):
@@ -221,7 +215,6 @@ class AddNewActivationKey(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.browser.click(self.parent.new)
-
 
 @navigator.register(ActivationKeyEntity, 'Edit')
 class EditExistingActivationKey(NavigateStep):
@@ -240,3 +233,16 @@ class EditExistingActivationKey(NavigateStep):
         entity_name = kwargs.get('entity_name')
         self.parent.search(entity_name)
         self.parent.table.row(name=entity_name)['Name'].widget.click()
+
+    def am_i_here(self, *args, **kwargs):
+        """Require the requested activation key, not just any detail route."""
+        entity_name = kwargs.get('entity_name')
+        try:
+            return bool(
+                entity_name
+                and '/activation_keys/' in self.navigate_obj.browser.page.url
+                and self.view.is_displayed
+                and self.view.details.name.read() == entity_name
+            )
+        except (AttributeError, NoSuchElementException):
+            return False

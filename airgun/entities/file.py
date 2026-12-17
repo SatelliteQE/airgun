@@ -36,7 +36,6 @@ class ShowAllFiles(NavigateStep):
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Content Types', 'Files')
 
-
 @navigator.register(FilesEntity, 'Details')
 class ShowFileDetails(NavigateStep):
     """Navigate to File Details page by clicking on file name"""

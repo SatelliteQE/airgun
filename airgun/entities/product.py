@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.product import (
     ProductAdvancedSync,
     ProductCreateView,
@@ -141,17 +140,13 @@ class ProductEntity(BaseEntity):
         view.wait_for_result()
         return view.read()
 
-
 @navigator.register(ProductEntity, 'All')
 class ShowAllProducts(NavigateStep):
     """Navigate to the page that contains all Products"""
 
     VIEW = ProductsTableView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Products')
-
 
 @navigator.register(ProductEntity, 'New')
 class AddNewProduct(NavigateStep):
@@ -163,7 +158,6 @@ class AddNewProduct(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(ProductEntity, 'Edit')
 class EditProduct(NavigateStep):
@@ -184,7 +178,6 @@ class EditProduct(NavigateStep):
         row = self.parent.table.row_by_cell_or_widget_value('Name', entity_name)
         row['Name'].widget.click()
 
-
 @navigator.register(ProductEntity, 'Discovery')
 class ProductRepoDiscovery(NavigateStep):
     """Navigate to Repo Discovery page for Product entity."""
@@ -196,7 +189,6 @@ class ProductRepoDiscovery(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.repo_discovery.click()
-
 
 @navigator.register(ProductEntity, 'Select Action')
 class ProductsSelectAction(NavigateStep):

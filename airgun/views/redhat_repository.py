@@ -306,15 +306,15 @@ class RepositoryCategoryView(View):
 class RedHatRepositoriesView(BaseLoggedInView):
     """The main Red Hat repositories view."""
 
-    title = Text("//h1[contains(., 'Red Hat Repositories')]")
+    title = Text(".//h1[contains(., 'Red Hat Repositories')]")
     search_category = SearchCategorySelector(
-        "//div[button[@data-ouia-component-id='search-list-select']]"
+        ".//div[button[@data-ouia-component-id='search-list-select']]"
     )
     search_box = TextInput(
-        locator='//*[@id="redhatRepositoriesPage"]//following::input[@aria-label="Search input"]'
+        locator='.//*[@id="redhatRepositoriesPage"]//following::input[@aria-label="Search input"]'
     )
     search_button = Text(
-        '//*[@id="redhatRepositoriesPage"]//following::button[@aria-label="Search"]'
+        './/*[@id="redhatRepositoriesPage"]//following::button[@aria-label="Search"]'
     )
     filter_by_product = FilterTypeSelector('filter-by-product')
     filter_by_type = FilterTypeSelector('filter-by-type')
@@ -323,12 +323,12 @@ class RedHatRepositoriesView(BaseLoggedInView):
 
     @View.nested
     class available(RepositoryCategoryView):
-        ROOT = "//div[contains(@class, 'available-repositories-container')]"
+        ROOT = ".//div[contains(@class, 'available-repositories-container')]"
         ITEM_WIDGET = AvailableRepositorySetWidget
 
     @View.nested
     class enabled(RepositoryCategoryView):
-        ROOT = "//div[contains(@class, 'enabled-repositories-container')]"
+        ROOT = ".//div[contains(@class, 'enabled-repositories-container')]"
         ITEM_WIDGET = EnabledRepositoryWidget
 
     def search(self, value, category='Available'):
@@ -357,4 +357,4 @@ class RedHatRepositoriesView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed

@@ -1,13 +1,13 @@
 from widgetastic.widget import Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import BaseLoggedInView, SatTab, SearchableViewMixinPF4
 from airgun.widgets import FilteredDropdown, MultiSelect
 
 
 class MediumView(BaseLoggedInView, SearchableViewMixinPF4):
-    title = Text("//h1[normalize-space(.)='Installation Media']")
-    new = Text("//a[contains(@href, '/media/new')]")
+    title = Text(".//h1[normalize-space(.)='Installation Media']")
+    new = Text(".//a[contains(@href, '/media/new')]")
     table = Table(
         './/table',
         column_widgets={
@@ -18,18 +18,19 @@ class MediumView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        # Satellite's current page heading is "Installation medium
+        # configuration"; the create action is the stable page signal.
+        return self.new.is_displayed
 
 
 class MediaCreateView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Installation Media'
             and self.breadcrumb.read() == 'Create Medium'
         )
@@ -52,9 +53,8 @@ class MediaCreateView(BaseLoggedInView):
 class MediaEditView(MediaCreateView):
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Installation Media'
             and self.breadcrumb.read().startswith('Edit ')
         )

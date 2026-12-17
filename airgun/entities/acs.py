@@ -1,10 +1,7 @@
-import time
-
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.acs import (
     AddAlternateContentSourceModal,
     AlternateContentSourcesView,
@@ -48,7 +45,7 @@ class AcsEntity(BaseEntity):
             view.acs_drawer.content_table[row_id][1].widget.click()
         elif acs_name is not None:
             view.acs_drawer.search_bar.fill(f'name = {acs_name}')
-            time.sleep(3)
+            self.browser.plugin.ensure_page_safe()
             if not view.acs_drawer.content_table.is_displayed:
                 raise ValueError(f'ACS {acs_name} not found!')
             # Open ACS details side panel
@@ -200,7 +197,7 @@ class AcsEntity(BaseEntity):
         """Function that closes side panel view"""
 
         view = AlternateContentSourcesView(self.browser)
-        time.sleep(2)
+        view.wait_displayed(timeout=10)
         view.acs_drawer.content_table[0][1].widget.click()
 
     def edit_acs_details(
@@ -240,8 +237,7 @@ class AcsEntity(BaseEntity):
         if new_description is not None:
             view.description.fill(new_description)
         view.edit_button.click()
-        # Wait for the possible error to pop up
-        time.sleep(1)
+        self.browser.plugin.ensure_page_safe()
         if view.error_message.is_displayed:
             raise ValueError(f'Error while editing: {view.error_message.read()}')
         self.close_details_side_panel()
@@ -705,7 +701,7 @@ class AcsEntity(BaseEntity):
                 raise ValueError(f'ACS with {name} already exists!')
             else:
                 view.acs_drawer.clear_search.click()
-                time.sleep(2)
+                self.browser.plugin.ensure_page_safe()
 
         wait_for(lambda: view.acs_drawer.add_source.is_displayed, timeout=10, delay=1)
         view.acs_drawer.add_source.click()
@@ -814,20 +810,16 @@ class AcsEntity(BaseEntity):
         view = AlternateContentSourcesView(self.browser)
         if view.error_message.is_displayed:
             raise ValueError(f'Error while adding ACS: {view.error_message.read()}')
-        # Wait for ACS to be added to the table
-        time.sleep(4)
+        self.browser.plugin.ensure_page_safe()
         wait_for(lambda: view.acs_drawer.content_table.is_displayed, timeout=10, delay=1)
         # Close the side panel
         view = AlternateContentSourcesView(self.browser)
         view.acs_drawer.content_table[-1][1].widget.click()
-
 
 @navigator.register(AcsEntity, 'ACS')
 class OpenAcsPage(NavigateStep):
     """Navigate to the ACS page"""
 
     VIEW = AlternateContentSourcesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Alternate Content Sources')

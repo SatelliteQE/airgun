@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from widgetastic.exceptions import NoSuchElementException, RowNotFound
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.ldapauthentication import (
     LDAPAuthenticationCreateView,
     LDAPAuthenticationEditView,
@@ -66,17 +65,13 @@ class LDAPAuthenticationEntity(BaseEntity):
         if auth_source_type.lower() in ('internal', 'external', 'ldap'):
             return getattr(view, auth_source_type.lower()).count
 
-
 @navigator.register(LDAPAuthenticationEntity, 'All')
 class ShowAllLDAPSources(NavigateStep):
     """Navigate to All LDAP Authentication sources screen."""
 
     VIEW = LDAPAuthenticationsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Administer', 'Authentication Sources')
-
 
 @navigator.register(LDAPAuthenticationEntity, 'New')
 class AddNewLDAPSource(NavigateStep):
@@ -85,11 +80,8 @@ class AddNewLDAPSource(NavigateStep):
     VIEW = LDAPAuthenticationCreateView
 
     prerequisite = NavigateToSibling('All')
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.parent.ldap.select_kebab.item_select('Create')
-
 
 @navigator.register(LDAPAuthenticationEntity, 'Edit')
 class EditLDAPSource(NavigateStep):

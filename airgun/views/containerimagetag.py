@@ -1,5 +1,5 @@
 from widgetastic.widget import Text, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import (
     BaseLoggedInView,
@@ -12,12 +12,12 @@ from airgun.widgets import SatTable
 
 
 class ContainerImageTagsView(BaseLoggedInView, SearchableViewMixin):
-    title = Text("//h2[contains(., 'Container Image Tags')]")
+    title = Text(".//h2[contains(., 'Container Image Tags')]")
     table = SatTable('.//table', column_widgets={'Name': Text('./a')})
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class ContainerImageTagDetailsView(TaskDetailsView):
@@ -26,9 +26,8 @@ class ContainerImageTagDetailsView(TaskDetailsView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Container Image Tags'
             and len(self.breadcrumb.locations) >= self.BREADCRUMB_LENGTH
         )

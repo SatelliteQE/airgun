@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from wait_for import wait_for
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.hostcollection import (
     HostCollectionActionRemoteExecutionJobCreate,
     HostCollectionChangeAssignedContentView,
@@ -228,15 +227,11 @@ class HostCollectionEntity(BaseEntity):
         task_view.wait_for_result()
         return task_view.read()
 
-
 @navigator.register(HostCollectionEntity, 'All')
 class ShowAllHostCollections(NavigateStep):
     VIEW = HostCollectionsView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Hosts', 'Host Collections')
-
 
 @navigator.register(HostCollectionEntity, 'New')
 class AddNewHostCollections(NavigateStep):
@@ -246,7 +241,6 @@ class AddNewHostCollections(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(HostCollectionEntity, 'Edit')
 class EditHostCollections(NavigateStep):

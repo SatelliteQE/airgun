@@ -1,7 +1,6 @@
 from airgun import ERRATA_REGEXP
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.errata import (
     ErrataDetailsView,
     ErrataInstallationConfirmationView,
@@ -150,11 +149,8 @@ class ShowAllErratum(NavigateStep):
     """Navigate to All Erratum screen."""
 
     VIEW = ErratumView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Content Types', 'Errata')
-
 
 @navigator.register(ErrataEntity, 'Details')
 class ErrataDetails(NavigateStep):

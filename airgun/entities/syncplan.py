@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.syncplan import SyncPlanCreateView, SyncPlanEditView, SyncPlansView
 
 
@@ -67,17 +66,13 @@ class SyncPlanEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(SyncPlanEntity, 'All')
 class ShowAllSyncPlans(NavigateStep):
     """Navigate to All Sync Plans screen."""
 
     VIEW = SyncPlansView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Content', 'Sync Plans')
-
 
 @navigator.register(SyncPlanEntity, 'New')
 class AddNewSyncPlan(NavigateStep):
@@ -89,7 +84,6 @@ class AddNewSyncPlan(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.new.click()
-
 
 @navigator.register(SyncPlanEntity, 'Edit')
 class EditSyncPlan(NavigateStep):

@@ -1,5 +1,5 @@
 from widgetastic.widget import Checkbox, ParametrizedView, Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb, Button
+from widgetastic_patternfly5 import BreadCrumb, Button
 
 from airgun.views.common import (
     AddRemoveResourcesView,
@@ -23,13 +23,13 @@ from airgun.widgets import (
 
 
 class ContentViewTableView(BaseLoggedInView, SearchableViewMixin):
-    title = Text("//h2[contains(., 'Content Views')]")
-    new = Text("//a[contains(@href, '/content_views/new')]")
+    title = Text(".//h2[contains(., 'Content Views')]")
+    new = Text(".//a[contains(@href, '/content_views/new')]")
     table = Table('.//table', column_widgets={'Name': Text('./a')})
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class ContentViewCreateView(BaseLoggedInView):
@@ -40,13 +40,12 @@ class ContentViewCreateView(BaseLoggedInView):
     composite_view = Checkbox(id='composite')
     solve_dependencies = Checkbox(id='solve_dependencies')
     auto_publish = Checkbox(id='auto_publish')
-    submit = Text("//button[contains(@ng-click, 'handleSave')]")
+    submit = Text(".//button[contains(@ng-click, 'handleSave')]")
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and self.breadcrumb.read() == 'New Content View'
         )
@@ -61,9 +60,8 @@ class ContentViewCopyView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and len(self.breadcrumb.locations) == self.BREADCRUMB_LENGTH
             and self.breadcrumb.read() == 'Copy'
@@ -73,7 +71,7 @@ class ContentViewCopyView(BaseLoggedInView):
 class ContentViewRemoveView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
     BREADCRUMB_LENGTH = 3
-    conflicts = Text("//div[@ng-show='conflictingVersions.length > 0']")
+    conflicts = Text(".//div[@ng-show='conflictingVersions.length > 0']")
     table = Table('.//table')
     remove = Text(".//button[@ng-click='delete()']")
     cancel = Text(".//a[contains(@class, 'btn')][@ui-sref='content-view.versions']")
@@ -84,9 +82,8 @@ class ContentViewRemoveView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and len(self.breadcrumb.locations) == self.BREADCRUMB_LENGTH
             and self.breadcrumb.read() == 'Deletion'
@@ -97,15 +94,14 @@ class ContentViewRemoveView(BaseLoggedInView):
 class ContentViewEditView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
     BREADCRUMB_LENGTH = 3
-    publish = Button('Publish New Version')
-    actions = ActionsDropdown("//div[contains(@class, 'btn-group')]")
+    publish = Button(locator=".//button[normalize-space(.)='Publish New Version']")
+    actions = ActionsDropdown(".//div[contains(@class, 'btn-group')]")
     dialog = ConfirmationDialog()
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and len(self.breadcrumb.locations) <= self.BREADCRUMB_LENGTH
             and self.breadcrumb.locations[0] == 'Content Views'
             and self.breadcrumb.read() != 'New Content View'
@@ -123,7 +119,7 @@ class ContentViewEditView(BaseLoggedInView):
     class versions(SatTab):
         searchbox = Search()
         table = Table(
-            locator='//table',
+            locator='.//table',
             column_widgets={
                 'Version': Text('.//a'),
                 'Status': PublishPromoteProgressBar(),
@@ -168,7 +164,7 @@ class ContentViewEditView(BaseLoggedInView):
         remove_selected = Text(".//button[@ng-click='removeFilters()']")
 
         table = Table(
-            locator='//table',
+            locator='.//table',
             column_widgets={
                 0: Checkbox(locator=".//input[@type='checkbox']"),
                 'Name': Text('./a'),
@@ -191,17 +187,16 @@ class ContentViewEditView(BaseLoggedInView):
 
 class ContentViewVersionPublishView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    version = Text('//div[@label="Version"]/div/span')
+    version = Text('.//div[@label="Version"]/div/span')
     description = TextInput(id='description')
     force_metadata_regeneration = Checkbox(id='forceMetadataRegeneration')
-    save = Text('//button[contains(@ng-click, "handleSave()")]')
-    cancel = Text('//button[contains(@ng-click, "handleCancel()")]')
+    save = Text('.//button[contains(@ng-click, "handleSave()")]')
+    cancel = Text('.//button[contains(@ng-click, "handleCancel()")]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and self.breadcrumb.read() == 'Publish'
         )
@@ -232,9 +227,8 @@ class ContentViewVersionDetailsView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and len(self.breadcrumb.locations) > self.BREADCRUMB_LENGTH
             and self.breadcrumb.locations[0] == 'Content Views'
             and self.breadcrumb.locations[2] == 'Versions'
@@ -273,14 +267,13 @@ class ContentViewVersionPromoteView(BaseLoggedInView):
     lce = ParametrizedView.nested(LCESelectorGroup)
     description = TextInput(id='description')
     force_metadata_regeneration = Checkbox(id='forceMetadataRegeneration')
-    promote = Text('//button[contains(@ng-click, "verifySelection()")]')
-    cancel = Text('//a[contains(@class, "btn")][@ui-sref="content-view.versions"]')
+    promote = Text('.//button[contains(@ng-click, "verifySelection()")]')
+    cancel = Text('.//a[contains(@class, "btn")][@ui-sref="content-view.versions"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and self.breadcrumb.read() == 'Promotion'
         )
@@ -301,9 +294,8 @@ class ContentViewVersionRemoveView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and len(self.breadcrumb.locations) == self.BREADCRUMB_LENGTH
             and self.breadcrumb.read() == 'Deletion'
@@ -321,9 +313,8 @@ class ContentViewVersionRemoveConfirmationView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Content Views'
             and len(self.breadcrumb.locations) == self.BREADCRUMB_LENGTH
             and self.breadcrumb.read() == 'Deletion'

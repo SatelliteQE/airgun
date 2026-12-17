@@ -6,7 +6,7 @@ from widgetastic.widget import (
     TextInput,
     View,
 )
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import BaseLoggedInView, SearchableViewMixin
 from airgun.widgets import SatTable, TextInputHidden
@@ -52,7 +52,7 @@ class SmartClassParameterContent(View):
 
     @View.nested
     class prioritize_attribute_order(View):
-        order = TextInput(locator="//textarea[@id='order']")
+        order = TextInput(locator=".//textarea[@id='order']")
         merge_overrides = Checkbox(locator=".//input[contains(@id, 'merge_overrides')]")
         merge_default = Checkbox(locator=".//input[contains(@id, 'merge_default')]")
         avoid_duplicates = Checkbox(locator=".//input[contains(@id, 'avoid_duplicates')]")
@@ -102,7 +102,7 @@ class SmartClassParameterContent(View):
 
 
 class SmartClassParametersView(BaseLoggedInView, SearchableViewMixin):
-    title = Text("//h1[normalize-space(.)='Smart Class Parameters']")
+    title = Text(".//h1[normalize-space(.)='Smart Class Parameters']")
     table = SatTable(
         './/table',
         column_widgets={
@@ -113,20 +113,19 @@ class SmartClassParametersView(BaseLoggedInView, SearchableViewMixin):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class SmartClassParameterEditView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
     BREADCRUMB_LENGTH = 2
-    parameter = SmartClassParameterContent(locator="//div[@class='tab-pane fields']")
-    submit = Text('//input[@name="commit"]')
+    parameter = SmartClassParameterContent(locator=".//div[@class='tab-pane fields']")
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'Smart Class Parameters'
             and len(self.breadcrumb.locations) == self.BREADCRUMB_LENGTH
         )

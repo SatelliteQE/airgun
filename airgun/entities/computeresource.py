@@ -1,8 +1,7 @@
 from navmazing import NavigateToSibling
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.computeresource import (
     ComputeResourceLibvirtImageCreateView,
     ComputeResourceLibvirtImageEditView,
@@ -180,15 +179,11 @@ class ComputeResourceEntity(BaseEntity):
         view.flash.assert_no_error()
         view.flash.dismiss()
 
-
 @navigator.register(ComputeResourceEntity, 'All')
 class ShowAllComputeResources(NavigateStep):
     VIEW = ComputeResourcesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Infrastructure', 'Compute Resources')
-
 
 @navigator.register(ComputeResourceEntity, 'New')
 class AddNewComputeResource(NavigateStep):
@@ -198,7 +193,6 @@ class AddNewComputeResource(NavigateStep):
 
     def step(self, *args, **kwargs):
         self.parent.browser.click(self.parent.new)
-
 
 @navigator.register(ComputeResourceEntity, 'Edit')
 class EditExistingComputeResource(NavigateStep):
@@ -224,7 +218,6 @@ class EditExistingComputeResource(NavigateStep):
             and self.view.breadcrumb.read() == f'Edit {entity_name}'
         )
 
-
 @navigator.register(ComputeResourceEntity, 'Detail')
 class ComputeResourceDetail(NavigateStep):
     VIEW = ResourceProviderDetailView
@@ -245,7 +238,6 @@ class ComputeResourceDetail(NavigateStep):
             and self.view.breadcrumb.read() == entity_name
         )
 
-
 @navigator.register(ComputeResourceEntity, 'Profile')
 class ComputeResourceProfileDetail(NavigateStep):
     VIEW = ResourceProviderProfileView
@@ -259,7 +251,6 @@ class ComputeResourceProfileDetail(NavigateStep):
             'Compute profile'
         ].widget.click()
 
-
 @navigator.register(ComputeResourceEntity, 'VMImport')
 class ComputeResourceVMImport(NavigateStep):
     VIEW = ResourceProviderVMImport
@@ -272,7 +263,6 @@ class ComputeResourceVMImport(NavigateStep):
         vm_name = kwargs.get('vm_name')
         self.parent.virtual_machines.search.fill(vm_name)
         self.parent.virtual_machines.actions.fill('Import as managed Host')
-
 
 class ComputeResourceImageProvider(NavigateStep):
     """Base class for image create and edit views, that need to dynamically define the view type
@@ -296,7 +286,6 @@ class ComputeResourceImageProvider(NavigateStep):
     def am_i_here(self, *args, **kwargs):
         return self.view.is_displayed
 
-
 @navigator.register(ComputeResourceEntity, 'Create Image')
 class ComputeResourceImageCreate(ComputeResourceImageProvider):
     PROVIDER_VIEWS = {
@@ -306,7 +295,6 @@ class ComputeResourceImageCreate(ComputeResourceImageProvider):
 
     def step(self, *args, **kwargs):
         self.parent.create_image.click()
-
 
 @navigator.register(ComputeResourceEntity, 'Edit Image')
 class ComputeResourceImageEdit(ComputeResourceImageProvider):

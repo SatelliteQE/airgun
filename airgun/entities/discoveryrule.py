@@ -2,8 +2,7 @@ from navmazing import NavigateToSibling
 from widgetastic.exceptions import NoSuchElementException
 
 from airgun.entities.base import BaseEntity
-from airgun.navigation import NavigateStep, navigator
-from airgun.utils import retry_navigation
+from airgun.navigation import NavigateStepWithWait as NavigateStep, navigator
 from airgun.views.discoveredhosts import DiscoveredHostsView
 from airgun.views.discoveryrule import (
     DiscoveryRuleCreateView,
@@ -125,17 +124,13 @@ class DiscoveryRuleEntity(BaseEntity):
             view.searchbox.search(f'discovery_rule = "{entity_name}"')
         return view.read(widget_names=widget_names)
 
-
 @navigator.register(DiscoveryRuleEntity, 'All')
 class ShowAllDiscoveryRules(NavigateStep):
     """Navigate to All Discovery rules screen."""
 
     VIEW = DiscoveryRulesView
-
-    @retry_navigation
     def step(self, *args, **kwargs):
         self.view.menu.select('Configure', 'Discovery Rules')
-
 
 @navigator.register(DiscoveryRuleEntity, 'New')
 class AddNewDiscoveryRule(NavigateStep):
@@ -150,7 +145,6 @@ class AddNewDiscoveryRule(NavigateStep):
             self.parent.new.click()
         except NoSuchElementException:
             self.parent.new_on_blank_page.click()
-
 
 @navigator.register(DiscoveryRuleEntity, 'Edit')
 class EditDiscoveryRule(NavigateStep):
@@ -168,7 +162,6 @@ class EditDiscoveryRule(NavigateStep):
     def step(self, *args, **kwargs):
         entity_name = kwargs.get('entity_name')
         self.parent.table.row(name=entity_name)['Name'].widget.click()
-
 
 @navigator.register(DiscoveryRuleEntity, 'Hosts')
 class DiscoveredRuleHosts(NavigateStep):

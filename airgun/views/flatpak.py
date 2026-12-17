@@ -21,10 +21,10 @@ from airgun.widgets import PF4Search, SearchInput
 class FlatpakRemotesView(BaseLoggedInView, SearchableViewMixinPF4):
     """View for the Flatpak Remotes page"""
 
-    title = Text("//h1[normalize-space(.)='Flatpak Remotes']")
+    title = Text(".//h1[normalize-space(.)='Flatpak Remotes']")
 
-    table_loading = Text("//h5[normalize-space(.)='Loading']")
-    no_results = Text("//h5[normalize-space(.)='No Results']")
+    table_loading = Text(".//h5[normalize-space(.)='Loading']")
+    no_results = Text(".//h5[normalize-space(.)='No Results']")
 
     create_new_btn = PF5Button('Create new')
 
@@ -40,7 +40,7 @@ class FlatpakRemotesView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.create_new_btn, exception=False) is not None
+        return self.create_new_btn.is_displayed
 
 
 class FlatpakRemoteDetailsView(BaseLoggedInView, SearchableViewMixinPF4):
@@ -66,11 +66,11 @@ class FlatpakRemoteDetailsView(BaseLoggedInView, SearchableViewMixinPF4):
             'Mirror': PF5Button('Mirror'),
         },
     )
-    pagination = PF5Pagination("//div[@class = 'pf-v5-c-pagination pf-m-bottom tfm-pagination']")
+    pagination = PF5Pagination(".//div[@class = 'pf-v5-c-pagination pf-m-bottom tfm-pagination']")
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class CreateFlatpakRemoteModal(PF5Modal):
@@ -78,7 +78,7 @@ class CreateFlatpakRemoteModal(PF5Modal):
 
     ROOT = './/div[@data-ouia-component-id="create-flatpak-modal"]'
 
-    title = Text("//span[normalize-space(.)='Create Flatpak remote']")
+    title = Text(".//span[normalize-space(.)='Create Flatpak remote']")
 
     info_alert = PF5Alert(locator='.//div[@data-ouia-component-id="flatpak-remote-info-alert"]')
     add_rh_fr = PF5Button('Add Red Hat flatpak remote')
@@ -93,7 +93,7 @@ class CreateFlatpakRemoteModal(PF5Modal):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class EditFlatpakRemoteModal(PF5Modal):
@@ -101,7 +101,7 @@ class EditFlatpakRemoteModal(PF5Modal):
 
     ROOT = './/div[@data-ouia-component-id="edit-flatpak-modal"]'
 
-    title = Text("//span[normalize-space(.)='Edit Flatpak remote']")
+    title = Text(".//span[normalize-space(.)='Edit Flatpak remote']")
 
     name = PF5OUIATextInput('input_name')
     url = PF5OUIATextInput('input_url')
@@ -113,7 +113,7 @@ class EditFlatpakRemoteModal(PF5Modal):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class MirrorFlatpakRemoteModal(PF5Modal, SearchableViewMixinPF4):
@@ -121,7 +121,7 @@ class MirrorFlatpakRemoteModal(PF5Modal, SearchableViewMixinPF4):
 
     ROOT = './/div[@data-ouia-component-id="mirror-repo-modal"]'
 
-    title = Text("//span[normalize-space(.)='Mirror Repository']")
+    title = Text(".//span[normalize-space(.)='Mirror Repository']")
 
     searchbar = SearchInput(
         locator='.//input[contains(@class, "pf-v5-c-text-input-group__text-input")]'
@@ -135,7 +135,7 @@ class MirrorFlatpakRemoteModal(PF5Modal, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
     def dependency_repo_names(self):
         """Return a list of dependency repository names from the alert."""
@@ -163,11 +163,11 @@ class FlatpakRemoteDeleteModal(PF5Modal):
 
     ROOT = './/div[@data-ouia-component-id="flatpak-delete-modal"]'
 
-    title = Text("//span[normalize-space(.)='Delete Flatpak remote?']")
+    title = Text(".//span[normalize-space(.)='Delete Flatpak remote?']")
 
     delete_btn = PF5Button('Delete')
     cancel_btn = PF5Button('Cancel')
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed

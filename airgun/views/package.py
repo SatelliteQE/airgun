@@ -1,5 +1,5 @@
 from widgetastic.widget import Checkbox, Select, Text, View
-from widgetastic_patternfly import BreadCrumb
+from widgetastic_patternfly5 import BreadCrumb
 
 from airgun.views.common import (
     BaseLoggedInView,
@@ -13,7 +13,7 @@ from airgun.widgets import ItemsListReadOnly, Search
 class PackagesView(BaseLoggedInView):
     """Main Packages view"""
 
-    title = Text("//h2[contains(., 'Packages')]")
+    title = Text(".//h2[contains(., 'Packages')]")
     table = SatTable('.//table', column_widgets={'RPM': Text('./a')})
 
     repository = Select(locator=".//select[@ng-model='repository']")
@@ -46,7 +46,7 @@ class PackagesView(BaseLoggedInView):
     @property
     def is_displayed(self):
         """The view is displayed when it's title exists"""
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class PackageDetailsView(BaseLoggedInView):
@@ -55,9 +55,7 @@ class PackageDetailsView(BaseLoggedInView):
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
-
-        return breadcrumb_loaded and self.breadcrumb.locations[0] == 'Packages'
+        return self.breadcrumb.is_displayed and self.breadcrumb.locations[0] == 'Packages'
 
     @View.nested
     class details(SatTab):

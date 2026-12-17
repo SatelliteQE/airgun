@@ -1,15 +1,14 @@
 from widgetastic.widget import Checkbox, Table, Text, TextInput, View
-from widgetastic_patternfly import BreadCrumb
-from widgetastic_patternfly5 import Button as PF5Button
+from widgetastic_patternfly5 import BreadCrumb, Button as PF5Button
 
 from airgun.views.common import BaseLoggedInView, SatTab, SearchableViewMixinPF4
 from airgun.widgets import FilteredDropdown, MultiSelect
 
 
 class UserGroupsView(BaseLoggedInView, SearchableViewMixinPF4):
-    title = Text("//h1[normalize-space(.)='User Groups']")
+    title = Text(".//h1[normalize-space(.)='User Groups']")
     new_on_blank_page = PF5Button('Create User group')
-    new = Text("//a[contains(@href, '/usergroups/new')]")
+    new = Text(".//a[contains(@href, '/usergroups/new')]")
     table = Table(
         './/table',
         column_widgets={
@@ -20,18 +19,17 @@ class UserGroupsView(BaseLoggedInView, SearchableViewMixinPF4):
 
     @property
     def is_displayed(self):
-        return self.browser.wait_for_element(self.title, exception=False) is not None
+        return self.title.is_displayed
 
 
 class UserGroupDetailsView(BaseLoggedInView):
     breadcrumb = BreadCrumb()
-    submit = Text('//input[@name="commit"]')
+    submit = Text('.//input[@name="commit"]')
 
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'User Groups'
             and self.breadcrumb.read().startswith('Edit ')
         )
@@ -68,7 +66,7 @@ class UserGroupDetailsView(BaseLoggedInView):
         )
         auth_source = FilteredDropdown(
             # this locator fails when there are multiple user groups, it doesn't specify which
-            locator=("//span[contains(@class, 'select2-selection__rendered')]")
+            locator=(".//span[contains(@class, 'select2-selection__rendered')]")
         )
 
         def before_fill(self, values):
@@ -78,9 +76,8 @@ class UserGroupDetailsView(BaseLoggedInView):
 class UserGroupCreateView(UserGroupDetailsView):
     @property
     def is_displayed(self):
-        breadcrumb_loaded = self.browser.wait_for_element(self.breadcrumb, exception=False)
         return (
-            breadcrumb_loaded
+            self.breadcrumb.is_displayed
             and self.breadcrumb.locations[0] == 'User Groups'
             and self.breadcrumb.read() == 'Create User group'
         )
