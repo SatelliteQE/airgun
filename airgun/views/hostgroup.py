@@ -3,6 +3,7 @@ from widgetastic.widget import ConditionalSwitchableView, Table, Text, TextInput
 from widgetastic_patternfly import BreadCrumb
 from widgetastic_patternfly5 import (
     Button as PF5Button,
+    ChipGroup as PF5ChipGroup,
 )
 from widgetastic_patternfly5.ouia import Select as PF5OUIASelect
 
@@ -13,8 +14,6 @@ from airgun.widgets import (
     ConfigGroupMultiSelect,
     FilteredDropdown,
     MultiSelect,
-    OptionalChipGroup,
-    OptionalFilteredDropdown,
     PuppetClassesMultiSelect,
     RadioGroup,
 )
@@ -76,11 +75,8 @@ class HostGroupCreateView(BaseLoggedInView):
         description = TextInput(id='hostgroup_description')
         content_view_environment = FilteredDropdown(id='hostgroup_content_view_environment_id')
         content_source = FilteredDropdown(id='content_source_id')
-        puppet_environment = OptionalFilteredDropdown(id='hostgroup_puppet_attributes_environment')
         deploy = FilteredDropdown(id='hostgroup_compute_resource')
-        puppet_master = OptionalFilteredDropdown(id='hostgroup_puppet_proxy')
-        puppet_ca = OptionalFilteredDropdown(id='hostgroup_puppet_ca_proxy')
-        openscap_capsule = OptionalFilteredDropdown(id='hostgroup_openscap_proxy')
+        openscap_capsule = FilteredDropdown(id='hostgroup_openscap_proxy')
 
     @View.nested
     class ansible_roles(SatTab):
@@ -147,7 +143,7 @@ class HostGroupCreateView(BaseLoggedInView):
     class activation_keys(SatTab):
         TAB_NAME = 'Activation Keys'
         activation_keys = PF5OUIASelect(component_id='ak-select')
-        ak_chip_group = OptionalChipGroup(
+        ak_chip_group = PF5ChipGroup(
             locator='//div[@aria-label="Chip group category" and @data-ouia-component-type="PF5/ChipGroup"]'
         )
 

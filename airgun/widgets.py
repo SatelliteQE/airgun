@@ -36,7 +36,6 @@ from widgetastic_patternfly4.ouia import (
 from widgetastic_patternfly4.table import BaseExpandableTable, BasePatternflyTable
 from widgetastic_patternfly5 import (
     Button as PF5Button,
-    ChipGroup as PF5ChipGroup,
     Dropdown as PF5Dropdown,
     ExpandableSection as PF5ExpandableSection,
     FormSelect as PF5FormSelect,
@@ -1338,14 +1337,7 @@ class FilteredDropdown(GenericLocatorWidget):
         super().__init__(parent, locator, logger)
 
     def read(self):
-        """Return drop-down selected item value and remove special character using unicode u00d7
-
-        Raises:
-            NoSuchElementException: If the selected-value element is not
-                rendered (e.g. a plugin-specific field on a product without
-                the plugin). Use :class:`OptionalFilteredDropdown` for fields
-                that are allowed to be absent.
-        """
+        """Return drop-down selected item value and remove special character using unicode u00d7"""
         return self.browser.text(self.selected_value).replace('\u00d7', '').strip()
 
     def clear(self):
@@ -1391,80 +1383,6 @@ class PF4FilteredDropdown(GenericLocatorWidget):
     def read(self):
         """Return drop-down selected item value"""
         return self.browser.text(self.filter_criteria)
-
-
-class OptionalFilteredDropdown(FilteredDropdown):
-    """FilteredDropdown that reads as an empty string when the element is not
-    present on the page, instead of raising.
-
-    Use only for fields that are genuinely optional on some product builds
-    (e.g. Satellite 6.20 dropped the Puppet fields); a default
-    :class:`FilteredDropdown` remains strict so silent page breakage stays
-    loud.
-    """
-
-    def read(self):
-        """Return drop-down selected item value, or '' if absent.
-
-        Returns an empty string when the selected-value element is not on
-        the page; logs a warning so the absence remains observable.
-        """
-        try:
-            return self.browser.text(self.selected_value).replace('\u00d7', '').strip()
-        except NoSuchElementException:
-            self.logger.warning(
-                'Optional filtered dropdown %r is absent on this page; reading as empty',
-                self.__class__.__name__,
-            )
-            return ''
-
-
-class OptionalText(Text):
-    """Text widget that reads as an empty string when the element is not
-    present on the page, instead of raising.
-
-    Presence is checked first — calling ``super().read()`` on a missing element
-    would raise inside widgetastic's read wrapper, which logs an error even
-    when the exception is later caught.
-    """
-
-    def read(self):
-        """Return the text value, or '' when the element is absent.
-
-        Logs a warning so the absence remains observable instead of silently
-        reading as empty.
-        """
-        if not self.is_displayed:
-            self.logger.warning(
-                'Optional text widget %r is absent on this page; reading as empty',
-                self.__class__.__name__,
-            )
-            return ''
-        return super().read()
-
-
-class OptionalChipGroup(PF5ChipGroup):
-    """ChipGroup that reads as an empty list when no chips are rendered,
-    instead of raising.
-
-    Presence is checked first — calling ``super().read()`` on a missing chip
-    group would raise inside widgetastic's read wrapper, which logs an error
-    even when the exception is later caught.
-    """
-
-    def read(self):
-        """Return the list of chips, or [] when the chip group is absent.
-
-        Logs a warning so the absence remains observable instead of silently
-        reading as empty.
-        """
-        if not self.is_displayed:
-            self.logger.warning(
-                'Optional chip group %r is absent on this page; reading as empty',
-                self.__class__.__name__,
-            )
-            return []
-        return super().read()
 
 
 class CustomParameter(Table):
