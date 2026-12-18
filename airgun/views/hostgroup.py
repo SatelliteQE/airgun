@@ -1,3 +1,4 @@
+from widgetastic.utils import ParametrizedLocator
 from widgetastic.widget import ConditionalSwitchableView, Table, Text, TextInput, View
 from widgetastic_patternfly import BreadCrumb
 from widgetastic_patternfly5 import (
@@ -74,10 +75,7 @@ class HostGroupCreateView(BaseLoggedInView):
         description = TextInput(id='hostgroup_description')
         content_view_environment = FilteredDropdown(id='hostgroup_content_view_environment_id')
         content_source = FilteredDropdown(id='content_source_id')
-        puppet_environment = FilteredDropdown(id='hostgroup_puppet_attributes_environment')
         deploy = FilteredDropdown(id='hostgroup_compute_resource')
-        puppet_master = FilteredDropdown(id='hostgroup_puppet_proxy')
-        puppet_ca = FilteredDropdown(id='hostgroup_puppet_ca_proxy')
         openscap_capsule = FilteredDropdown(id='hostgroup_openscap_proxy')
 
     @View.nested
@@ -131,6 +129,14 @@ class HostGroupCreateView(BaseLoggedInView):
 
     @View.nested
     class organizations(SatTab):
+        # Satellite builds differ on the tab label spelling: 'Organizations'
+        # (US) on some, 'Organisations' (British) on others. Match either
+        # spelling instead of relying on the auto-derived TAB_NAME.
+        TAB_LOCATOR = ParametrizedLocator(
+            './/ul[contains(@class, "nav-tabs")]/li[./a['
+            'contains(normalize-space(.), "Organizations") or '
+            'contains(normalize-space(.), "Organisations")]]'
+        )
         resources = MultiSelect(id='ms-hostgroup_organization_ids')
 
     @View.nested
