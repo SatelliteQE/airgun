@@ -41,13 +41,17 @@ class CloudVulnerabilityEntity(BaseEntity):
                 or None if the CVE is not found.
         """
         view = self.navigate_to(self, 'All')
+        view.wait_displayed(timeout=30)
+        locator = view.close_filter_locator.format(filter_name='Advisory')
+        if view.browser.wait_for_element(locator, timeout=5, exception=False):
+            view.browser.element(locator).click()
         wait_for(lambda: view.vulnerabilities_table.is_displayed, timeout=30)
         view.search_bar.fill(cve_id)
         wait_for(
-            lambda: any(row.get('CVE ID') == cve_id for row in view.vulnerabilities_table.read()),
+            lambda: any(cve_id in row.get('CVE ID') for row in view.vulnerabilities_table.read()),
             timeout=30,
         )
-        matches = [row for row in view.vulnerabilities_table.read() if row.get('CVE ID') == cve_id]
+        matches = [row for row in view.vulnerabilities_table.read() if cve_id in row.get('CVE ID')]
         return matches[0] if matches else None
 
     def _navigate_to_cve_details(self, cve_id):
