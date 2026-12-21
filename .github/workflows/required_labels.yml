@@ -29,7 +29,7 @@ jobs:
 
             await github.rest.issues.addLabels({
               ...issue,
-              labels: ['CherryPick', 'Stream', 'dependencies', '6.17.z', '6.18.z', '6.19.z', '6.20.z'],
+              labels: ['CherryPick', 'Stream', 'dependencies', '6.18.z', '6.19.z', '6.20.z'],
             });
 
   cherrypick_label:
