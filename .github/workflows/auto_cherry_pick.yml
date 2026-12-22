@@ -7,7 +7,6 @@ on:
 
 # Github & Parent PR Env vars
 env:
-  assignee: ${{ github.event.pull_request.assignee.login }}
   title: ${{ github.event.pull_request.title }}
   number: ${{ github.event.number }}
 
@@ -35,27 +34,109 @@ jobs:
     name: Auto Cherry Pick to labeled branches
     needs: find-the-parent-prt-comment
     runs-on: ubuntu-latest
+    concurrency:
+      group: auto-cherry-pick-${{ github.event.number }}-${{ matrix.label }}
+      cancel-in-progress: false
     strategy:
+      fail-fast: false
       matrix:
         label: ${{ github.event.pull_request.labels.*.name }}
 
     steps:
+      - name: Resume an existing cherry-pick
+        id: resume
+        if: ${{ startsWith(matrix.label, '6.') && matrix.label != github.base_ref }}
+        uses: actions/github-script@v9
+        env:
+          TARGET_BRANCH: ${{ matrix.label }}
+        with:
+          github-token: ${{ secrets.CHERRYPICK_PAT }}
+          script: |
+            const parent = context.payload.pull_request;
+            const repo = context.repo;
+            const base = process.env.TARGET_BRANCH;
+            // Match the branch name used by the cherry-pick action.
+            const head = `cherry-pick-${base}-${parent.merge_commit_sha}`;
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              ...repo, state: 'all', base, head: `${repo.owner}:${head}`,
+            });
+            let pull = pulls.find(({ state }) => state === 'open');
+            if (!pull && pulls.length) {
+              core.info(`Backport #${pulls[0].number} is already closed.`);
+              return;
+            }
+
+            let assignee;
+            if (parent.assignee?.type === 'User') {
+              try {
+                await github.rest.issues.checkUserCanBeAssigned({
+                  ...repo, assignee: parent.assignee.login,
+                });
+                assignee = parent.assignee.login;
+                core.setOutput('assignee', assignee);
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
+
+            if (!pull) {
+              try {
+                await github.rest.git.getRef({ ...repo, ref: `heads/${head}` });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                core.setOutput('create_branch', 'true');
+                return;
+              }
+
+              const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+                ...repo, basehead: `${base}...${head}`, per_page: 1,
+              });
+              if (comparison.ahead_by === 0) {
+                core.info(`The cherry-pick branch is already included in ${base}.`);
+                return;
+              }
+
+              ({ data: pull } = await github.rest.pulls.create({
+                ...repo, base, head, title: `[${base}] ${parent.title}`,
+                body: `Cherry-pick of PR: ${parent.html_url}\n\n${parent.body ?? ''}`,
+              }));
+            }
+
+            // A previous attempt may have stopped before all metadata was applied.
+            const currentLabels = pull.labels.map(({ name }) => name);
+            const labels = ['Auto_Cherry_Picked', base].filter(label => !currentLabels.includes(label));
+            if (!currentLabels.includes('CherryPick') && !currentLabels.includes('No-CherryPick')) {
+              labels.push('No-CherryPick');
+            }
+            if (labels.length) {
+              await github.rest.issues.addLabels({
+                ...repo, issue_number: pull.number, labels,
+              });
+            }
+            if (assignee && !pull.assignees.some(({ login }) => login === assignee)) {
+              await github.rest.issues.addAssignees({
+                ...repo, issue_number: pull.number, assignees: [assignee],
+              });
+            }
+            core.setOutput('number', pull.number);
+
       # Needed to avoid out-of-memory error
       - name: Set Swap Space
+        if: steps.resume.outputs.create_branch == 'true'
         uses: pierotofy/set-swap-space@master
         with:
           swap-size-gb: 10
 
       ## Airgun Repo Checkout
       - uses: actions/checkout@v7
-        if: ${{ startsWith(matrix.label, '6.') && matrix.label != github.base_ref }}
+        if: steps.resume.outputs.create_branch == 'true'
         with:
           fetch-depth: 0
 
       ## CherryPicking and AutoMerging
       - name: Cherrypicking to zStream branch
         id: cherrypick
-        if: ${{ startsWith(matrix.label, '6.') && matrix.label != github.base_ref }}
+        if: steps.resume.outputs.create_branch == 'true'
         uses: jyejare/github-cherry-pick-action@main
         with:
           token: ${{ secrets.CHERRYPICK_PAT }}
@@ -64,25 +145,41 @@ jobs:
             Auto_Cherry_Picked
             ${{ matrix.label }}
             No-CherryPick
-          assignees: ${{ env.assignee }}
+          assignees: ${{ steps.resume.outputs.assignee }}
 
       - name: Add Parent PR's PRT comment to Auto_Cherry_Picked PR's
         id: add-parent-prt-comment
-        if: ${{ always() && steps.cherrypick.outcome == 'success' }}
-        uses: mshick/add-pr-comment@v3
-        with:
-          issue: ${{ steps.cherrypick.outputs.number }}
-          message: ${{ needs.find-the-parent-prt-comment.outputs.prt_comment }}
-          repo-token: ${{ secrets.CHERRYPICK_PAT }}
-
-      - name: is autoMerging enabled for Auto CherryPicked PRs ?
-        if: ${{ always() && steps.cherrypick.outcome == 'success' && contains(github.event.pull_request.labels.*.name, 'AutoMerge_Cherry_Picked') }}
+        if: >-
+          (steps.cherrypick.outputs.number || steps.resume.outputs.number) &&
+          needs.find-the-parent-prt-comment.outputs.prt_comment != ''
         uses: actions/github-script@v9
+        env:
+          BACKPORT_PR: ${{ steps.cherrypick.outputs.number || steps.resume.outputs.number }}
+          PRT_COMMENT: ${{ needs.find-the-parent-prt-comment.outputs.prt_comment }}
         with:
           github-token: ${{ secrets.CHERRYPICK_PAT }}
           script: |
-            github.rest.issues.addLabels({
-              issue_number: ${{ steps.cherrypick.outputs.number }},
+            const issue = { ...context.repo, issue_number: Number(process.env.BACKPORT_PR) };
+            const body = process.env.PRT_COMMENT;
+            const comments = await github.paginate(github.rest.issues.listComments, issue);
+            if (comments.some(comment => comment.body === body)) {
+              core.info('The exact PRT trigger is already on the backport.');
+              return;
+            }
+            await github.rest.issues.createComment({ ...issue, body });
+
+      - name: is autoMerging enabled for Auto CherryPicked PRs ?
+        if: >-
+          steps.add-parent-prt-comment.outcome == 'success' &&
+          contains(github.event.pull_request.labels.*.name, 'AutoMerge_Cherry_Picked')
+        uses: actions/github-script@v9
+        env:
+          BACKPORT_PR: ${{ steps.cherrypick.outputs.number || steps.resume.outputs.number }}
+        with:
+          github-token: ${{ secrets.CHERRYPICK_PAT }}
+          script: |
+            await github.rest.issues.addLabels({
+              issue_number: Number(process.env.BACKPORT_PR),
               owner: context.repo.owner,
               repo: context.repo.repo,
               labels: ["AutoMerge_Cherry_Picked"]
@@ -91,7 +188,7 @@ jobs:
       ## Failure Logging to issues and GChat Group
       - name: Create Github issue on cherrypick failure
         id: create-issue
-        if: ${{ always() && steps.cherrypick.outcome != 'success' && startsWith(matrix.label, '6.') && matrix.label != github.base_ref }}
+        if: ${{ failure() && (steps.resume.outcome == 'failure' || steps.cherrypick.outcome == 'failure') }}
         uses: dacbd/create-issue-action@main
         with:
           token: ${{ secrets.CHERRYPICK_PAT }}
@@ -102,4 +199,4 @@ jobs:
             - [Failed Cherrypick Action](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
             - [Parent Pull Request](https://github.com/${{ github.repository }}/pull/${{ github.event.number }})
           labels: Failed_AutoCherryPick,${{ matrix.label }}
-          assignees: ${{ env.assignee }}
+          assignees: ${{ steps.resume.outputs.assignee }}
