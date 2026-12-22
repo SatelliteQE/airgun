@@ -8,35 +8,28 @@ on:
       - ready_for_review
     branches-ignore:
       - master
-  check_suite:
-    types:
-      - completed
-    branches-ignore:
-      - master
-
 
 jobs:
   automerge:
     name: Automerge auto-cherry-picked pr
     if: contains(github.event.pull_request.labels.*.name, 'AutoMerge_Cherry_Picked') && contains(github.event.pull_request.labels.*.name, 'Auto_Cherry_Picked')
     runs-on: ubuntu-latest
+    env:
+      PRT_TRIGGER_PATTERN: '^\s*(?:```(?:ya?ml)?[ \t]*\r?\n\s*)?\{?\s*trigger:[ \t]*test-robottelo(?=[\s,}]|$)'
     steps:
       - id: find-prt-comment
         name: Find the prt comment
         uses: peter-evans/find-comment@v4
         with:
           issue-number: ${{ github.event.number }}
-          body-includes: "trigger: test-robottelo"
+          body-regex: ${{ env.PRT_TRIGGER_PATTERN }}
           direction: last
 
       - name: Fail automerge if PRT was not initiated
         if: steps.find-prt-comment.outputs.comment-body == ''
         run: |
-          echo "::error PRT comment not added the PR"
-
-      - name: Wait for PRT checks to get initiated
-        run: |
-          echo "Waiting for ~ 10 mins, PRT to be initiated." && sleep 600
+          echo "::error No PRT trigger comment on the backport PR"
+          exit 1
 
       - name: Wait for other status checks to Pass
         id: waitforstatuschecks
@@ -48,38 +41,96 @@ jobs:
           running-workflow-name: 'Automerge auto-cherry-picked pr'
           allowed-conclusions: success,skipped
 
-      - name: Fetch the PRT status
-        id: outcome
-        uses: omkarkhatavkar/wait-for-status-checks@main
+      - name: Squash merge the tested backport commit
+        timeout-minutes: 105
+        uses: actions/github-script@v9
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          context: 'Airgun-Runner'
-          wait-interval: 60
-          count: 100
+          github-token: ${{ secrets.CHERRYPICK_PAT }}
+          script: |
+            const repo = context.repo;
+            const { number, head, base } = context.payload.pull_request;
+            const target = { ...repo, pull_number: number };
+            const triggerPattern = new RegExp(process.env.PRT_TRIGGER_PATTERN);
+            const pollInterval = 60_000;
+            const maxPolls = 100;
+            const maxMergeAttempts = 6;
+            let mergeAttempts = 0;
 
-      - name: Check the PRT status
-        run: |
-          if [ ${{ steps.outcome.outputs.result }} == 'success' ]; then
-            echo "Status check passed!"
-          else
-            echo "Status check failed!"
-          fi
+            for (let poll = 0; poll < maxPolls; poll++) {
+              if (poll) await new Promise(resolve => setTimeout(resolve, pollInterval));
 
-      - id: automerge
-        name: Auto merge of cherry-picked PRs.
-        uses: "pascalgn/automerge-action@v0.16.4"
-        env:
-          GITHUB_TOKEN: "${{ secrets.CHERRYPICK_PAT }}"
-          MERGE_LABELS: "AutoMerge_Cherry_Picked, Auto_Cherry_Picked"
-          MERGE_METHOD: "squash"
-          MERGE_RETRIES: 5
-          MERGE_RETRY_SLEEP: 900000
+              const { data: pull } = await github.rest.pulls.get(target);
+              const labels = pull.labels.map(({ name }) => name);
+              if (pull.state !== 'open' || pull.draft || pull.base.ref !== base.ref || pull.head.sha !== head.sha ||
+                  !labels.includes('AutoMerge_Cherry_Picked') || !labels.includes('Auto_Cherry_Picked')) {
+                core.info(`Backport #${number} is no longer eligible for auto-merge.`);
+                return;
+              }
 
-      - name: Auto Merge Status
-        run: |
-          if [ "${{ steps.automerge.outputs.mergeResult }}" == 'merged' ]; then
-            echo "Pull request ${{ steps.automerge.outputs.pullRequestNumber }} is Auto Merged !"
-          else
-            echo "::error Auto Merge for Pull request failed !"
-            exit 1
-          fi
+              const commitStatuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, {
+                ...repo, ref: head.sha,
+              });
+              const statuses = commitStatuses.filter(({ context }) => context === 'Airgun-Runner');
+              const prt = statuses[0];
+              const build = prt?.description?.match(/^Build (\d+) has (?:Passed|Failed)!/)?.[1];
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                ...repo, issue_number: number,
+              });
+              const triggerTimes = comments.filter(({ body }) => triggerPattern.test(body ?? ''))
+                .map(({ updated_at, created_at }) => Date.parse(updated_at ?? created_at));
+              const latestTrigger = Math.max(...triggerTimes);
+              if (!Number.isFinite(latestTrigger)) {
+                core.setFailed('No PRT trigger comment on the backport PR.');
+                return;
+              }
+
+              // A build that started before the latest trigger can finish after it.
+              const finishedAt = Date.parse(prt?.created_at);
+              const startTimes = statuses.filter(status =>
+                status.state === 'pending' && status.description?.match(/^PRT Build (\d+) still in progress/)?.[1] === build,
+              ).map(status => Date.parse(status.created_at));
+              const startedAt = Math.min(...startTimes);
+              const startedAfterTrigger = build && startedAt > latestTrigger && startedAt <= finishedAt;
+              if (!startedAfterTrigger || prt.state !== 'success') {
+                if (startedAfterTrigger && prt.state === 'failure') {
+                  core.setFailed(`Airgun-Runner build ${build} failed.`);
+                  return;
+                }
+                core.info('Waiting for Airgun-Runner to pass for the latest PRT trigger.');
+                continue;
+              }
+
+              if (pull.mergeable_state !== 'clean') {
+                core.info(`Waiting for a merge-ready backport. GitHub reports ${pull.mergeable_state}.`);
+                continue;
+              }
+              const { repository } = await github.graphql(`
+                query ($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) { reviewDecision headRefOid }
+                  }
+                }
+              `, { ...repo, number });
+              const review = repository.pullRequest;
+              if (review.headRefOid !== head.sha) {
+                core.info('The PR head changed after PRT.');
+                return;
+              }
+              if (review.reviewDecision !== 'APPROVED' && review.reviewDecision !== null) {
+                core.info(`Waiting for required PR reviews. GitHub reports ${review.reviewDecision}.`);
+                continue;
+              }
+
+              mergeAttempts++;
+              try {
+                const { data: result } = await github.rest.pulls.merge({
+                  ...target, merge_method: 'squash', sha: head.sha,
+                });
+                if (!result.merged) core.setFailed(result.message);
+                return;
+              } catch (error) {
+                if (error.status !== 405 || mergeAttempts >= maxMergeAttempts) throw error;
+                core.info('GitHub declined the merge. Rechecking readiness before retrying.');
+              }
+            }
+            core.setFailed('Timed out waiting for a passing PRT and a merge-ready backport.');
