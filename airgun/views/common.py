@@ -1,4 +1,5 @@
 from selenium.common.exceptions import ElementNotInteractableException
+from widgetastic.exceptions import NoSuchElementException as WidgetasticNoSuchElementException
 from widgetastic.widget import (
     Checkbox,
     ConditionalSwitchableView,
