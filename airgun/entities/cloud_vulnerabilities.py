@@ -99,6 +99,7 @@ class CloudVulnerabilityEntity(BaseEntity):
         wait_for(
             lambda: host_details_view.vulnerabilities.vulnerabilities_table.is_displayed, timeout=30
         )
+        host_details_view.vulnerabilities.search_bar.fill(cve_id)
         vulnerabilities = getattr(host_details_view.vulnerabilities, 'vulnerabilities_table', None)
         if vulnerabilities is not None:
             return vulnerabilities.read()
