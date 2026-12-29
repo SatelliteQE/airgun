@@ -130,6 +130,11 @@ class SeleniumBrowserFactory:
                 {'name': '_session_id', 'value': self._session.cookies.get_dict()['_session_id']}
             )
 
+    def _instrument_interactions(self):
+        from airgun.interaction_recorder import instrument_webdriver  # noqa: PLC0415
+
+        instrument_webdriver(self._webdriver, session_name=self.test_name)
+
     def _get_selenium_browser(self):
         """Returns selenium webdriver instance of selected ``browser``.
 
@@ -166,6 +171,7 @@ class SeleniumBrowserFactory:
                 f'"{self.browser}" webdriver is not supported. '
                 f'Please use one of {("chrome", "firefox")}'
             )
+        self._instrument_interactions()
         self._set_session_cookie()
         return self._webdriver
 
@@ -180,6 +186,7 @@ class SeleniumBrowserFactory:
             )
         manager = BrowserManager.from_conf(self.web_kaifuku)
         self._webdriver = manager.start()
+        self._instrument_interactions()
         self._set_session_cookie()
         return self._webdriver
 
